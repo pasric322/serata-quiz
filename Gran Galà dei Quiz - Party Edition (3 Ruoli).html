@@ -1,0 +1,2845 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Gran Galà dei Quiz - Party Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-night: #060919;
+      --bg-stage: #0e1538;
+      --gold: #fbbf24;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-night);
+      color: #f8fafc;
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(34, 211, 238, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 15%, rgba(236, 72, 153, 0.14), transparent 38%),
+        radial-gradient(circle at 50% 95%, rgba(251, 191, 36, 0.16), transparent 48%),
+        linear-gradient(180deg, #060919 0%, #0d1436 52%, #060919 100%);
+    }
+    h1, h2, h3, .font-show {
+      font-family: 'Montserrat', sans-serif;
+    }
+    .gold-gradient {
+      background: linear-gradient(135deg, #fef08a 0%, #fbbf24 50%, #b45309 100%);
+    }
+    .gold-text {
+      background: linear-gradient(135deg, #fef08a 0%, #fbbf24 55%, #f59e0b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .glass-stage {
+      background: rgba(14, 21, 56, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+    .neon-gold {
+      border: 2px solid rgba(251, 191, 36, 0.75);
+      box-shadow: 0 0 28px rgba(251, 191, 36, 0.25), inset 0 0 12px rgba(251, 191, 36, 0.1);
+    }
+    .neon-cyan {
+      border: 2px solid rgba(34, 211, 238, 0.75);
+      box-shadow: 0 0 28px rgba(34, 211, 238, 0.25), inset 0 0 12px rgba(34, 211, 238, 0.1);
+    }
+    .neon-purple {
+      border: 2px solid rgba(192, 132, 252, 0.75);
+      box-shadow: 0 0 28px rgba(192, 132, 252, 0.25), inset 0 0 12px rgba(192, 132, 252, 0.1);
+    }
+    .btn-push {
+      transition: transform 0.1s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.15s ease;
+      touch-action: manipulation;
+      user-select: none;
+    }
+    .btn-push:active:not(:disabled) {
+      transform: scale(0.96) translateY(2px);
+    }
+    .buzzer-giant {
+      background: radial-gradient(circle at 35% 30%, #ff8787 0%, #ef4444 48%, #991b1b 100%);
+      box-shadow: 0 12px 0 #7f1d1d, 0 22px 38px rgba(239, 68, 68, 0.55), inset 0 4px 14px rgba(255, 255, 255, 0.45);
+      transition: all 0.08s ease;
+      touch-action: manipulation;
+      user-select: none;
+    }
+    .buzzer-giant:active:not(:disabled) {
+      transform: translateY(8px);
+      box-shadow: 0 4px 0 #7f1d1d, 0 8px 18px rgba(239, 68, 68, 0.45), inset 0 2px 6px rgba(255, 255, 255, 0.3);
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.93); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes confettiDrop {
+      0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+    }
+    .confetti-bit {
+      position: fixed;
+      top: -16px;
+      width: 10px;
+      height: 15px;
+      z-index: 60;
+      pointer-events: none;
+      animation: confettiDrop linear forwards;
+    }
+    input[type="range"] {
+      accent-color: #fbbf24;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-400 selection:text-slate-950">
+
+  <!-- Toast Notifiche -->
+  <div id="toast-box" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-[92%] max-w-md pointer-events-none"></div>
+
+  <!-- Contenitore Principale -->
+  <div id="app" class="min-h-screen flex flex-col"></div>
+
+  <script>
+    // =========================================================================
+    // 1. SINTETIZZATORE SONORO WEB AUDIO API
+    // =========================================================================
+    class ShowAudio {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+      tone(freq, dur = 0.2, type = 'sine', vol = 0.18, delay = 0) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const t = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + dur + 0.02);
+        } catch (e) {}
+      }
+      fanfare() {
+        [261.63, 329.63, 392.00, 523.25, 659.25, 783.99].forEach((n, i) => {
+          this.tone(n, 0.25, 'triangle', 0.2, i * 0.075);
+        });
+      }
+      click() { this.tone(760, 0.05, 'sine', 0.1, 0); }
+      buzzer() {
+        this.tone(155, 0.34, 'sawtooth', 0.28, 0);
+        this.tone(110, 0.42, 'square', 0.22, 0.04);
+      }
+      correct() {
+        this.tone(523.25, 0.15, 'triangle', 0.22, 0);
+        this.tone(659.25, 0.15, 'triangle', 0.22, 0.09);
+        this.tone(783.99, 0.17, 'triangle', 0.24, 0.18);
+        this.tone(1046.50, 0.42, 'triangle', 0.26, 0.27);
+      }
+      wrong() {
+        this.tone(215, 0.22, 'sawtooth', 0.22, 0);
+        this.tone(165, 0.42, 'sawtooth', 0.24, 0.17);
+      }
+      tick() { this.tone(920, 0.045, 'sine', 0.08, 0); }
+      join() {
+        this.tone(440, 0.11, 'sine', 0.16, 0);
+        this.tone(659.25, 0.2, 'sine', 0.18, 0.08);
+      }
+      reveal() {
+        this.tone(392, 0.11, 'sine', 0.18, 0);
+        this.tone(493.88, 0.11, 'sine', 0.18, 0.08);
+        this.tone(587.33, 0.11, 'sine', 0.18, 0.16);
+        this.tone(783.99, 0.34, 'triangle', 0.24, 0.24);
+      }
+    }
+    const sfx = new ShowAudio();
+
+    function spawnConfetti() {
+      const palette = ['#fbbf24', '#22d3ee', '#ec4899', '#34d399', '#a78bfa', '#f87171'];
+      for (let i = 0; i < 48; i++) {
+        const div = document.createElement('div');
+        div.className = 'confetti-bit';
+        div.style.left = Math.random() * 100 + 'vw';
+        div.style.backgroundColor = palette[i % palette.length];
+        div.style.borderRadius = i % 2 === 0 ? '50%' : '3px';
+        div.style.animationDuration = (2.1 + Math.random() * 2.1) + 's';
+        div.style.animationDelay = (Math.random() * 0.5) + 's';
+        document.body.appendChild(div);
+        setTimeout(() => div.remove(), 4500);
+      }
+    }
+
+    // =========================================================================
+    // 2. ARCHIVI COMPLETI DEI 6 GIOCHI
+    // =========================================================================
+    const GAMES_META = [
+      { id: 'parole', title: 'Parole Difficili', sub: 'Stile L’Eredità • Scopri il significato esatto', icon: '📖', grad: 'from-amber-500 to-orange-600', tag: 'LESSICO' },
+      { id: 'bufala', title: 'Bufala o Verità', sub: 'Curiosità incredibili o false notizie?', icon: '⚖️', grad: 'from-cyan-500 to-blue-600', tag: 'INTUITO' },
+      { id: 'catena', title: 'La Catena', sub: 'Stile Reazione a Catena • Buzzer & Parole', icon: '🔗', grad: 'from-emerald-500 to-teal-600', tag: 'ASSOCIAZIONI' },
+      { id: 'prezzo', title: 'Ok, Il Prezzo è Giusto!', sub: 'Avvicinati al valore senza mai superarlo', icon: '🏷️', grad: 'from-pink-500 to-rose-600', tag: 'STIMA' },
+      { id: 'anno', title: 'Indovina l’Anno', sub: 'Hit musicali e grandi eventi storici', icon: '⏳', grad: 'from-violet-500 to-purple-600', tag: 'MEMORIA' },
+      { id: 'triello', title: 'Il Triello', sub: 'Stile L’Eredità • Materie, premi e furti', icon: '👑', grad: 'from-yellow-400 via-amber-500 to-red-600', tag: 'SFIDA FINALE' }
+    ];
+
+    const DB_PAROLE = [
+      { word: "PROCRASTINARE", options: ["Rimandare continuamente qualcosa a un momento successivo", "Anticipare una scadenza con largo margine di tempo", "Ripetere la stessa frase in modo ossessivo", "Giudicare con severità gli errori altrui"], correct: 0, note: "Dal latino 'pro' (avanti) e 'crastinus' (di domani)." },
+      { word: "LAPALISSIANO", options: ["Che risulta evidente di per sé, quasi ovvio", "Che si esprime con estrema lentezza e fatica", "Relativo alle antiche iscrizioni su pietra", "Che tende a cambiare idea molto facilmente"], correct: 0, note: "Deriva da Jacques de La Palice, celebre per un epitaffio ironico sull'ovvietà." },
+      { word: "PLETORICO", options: ["Eccessivamente abbondante, sovrabbondante e ridondante", "Privo di energie fisiche e motivazione", "Che appartiene alla più alta nobiltà", "Estremamente sintetico ed essenziale"], correct: 0, note: "Dal greco 'plethora' (pienezza, sovrabbondanza)." },
+      { word: "SIBILLINO", options: ["Oscuro, ambiguo, difficile da interpretare", "Che emette un suono acuto e penetrante", "Estremamente preciso nei dettagli tecnici", "Proveniente dall'Europa orientale"], correct: 0, note: "Richiama gli oracoli delle Sibille, famosi per i responsi enigmatici." },
+      { word: "PUSILLANIME", options: ["Privo di coraggio, timoroso e meschino d'animo", "Dotato di straordinaria forza fisica", "Che ama collezionare oggetti rari e antichi", "Estremamente generoso verso gli estranei"], correct: 0, note: "Dal latino 'pusillus animus', letteralmente 'animo piccino'." },
+      { word: "OSSESSIVO", options: ["Che ritorna insistentemente nella mente in modo fisso", "Che si dimentica subito dopo pochi istanti", "Che suscita grande ilarità in pubblico", "Legato alle antiche cerimonie religiose"], correct: 0, note: "Dal latino 'obsessus', assediato da un pensiero ricorrente." },
+      { word: "EFEBICO", options: ["Proprio dell'adolescenza o della prima giovinezza", "Che provoca un sonno profondo e improvviso", "Relativo allo studio dei fossili marini", "Di carattere scontroso e solitario"], correct: 0, note: "Dal greco 'ephebos', adolescente nell'antica Grecia." },
+      { word: "BISLACCO", options: ["Stravagante, bizzarro, fuori dall'ordinario", "Molto abile negli esercizi acrobatici", "Che parla due lingue con la stessa scioltezza", "Estremamente ordinato e metodico"], correct: 0, note: "Termine espressivo toscano per indicare qualcosa di strambo o capriccioso." },
+      { word: "APOCRIFO", options: ["Non autentico, falsamente attribuito a un autore", "Scritto a mano su pergamena pregiata", "Che contiene una profezia sul futuro", "Approvato ufficialmente da un'accademia"], correct: 0, note: "Dal greco 'apokryphos' (nascosto, segreto)." },
+      { word: "INOPINATO", options: ["Imprevisto, giunto all'improvviso senza che lo si aspettasse", "Privo di qualsiasi opinione personale", "Deciso dopo lunghissime consultazioni", "Che non può essere dimostrato logicamente"], correct: 0, note: "Dal latino 'inopinatus', non pensato, inatteso." },
+      { word: "MELLIFLUO", options: ["Dolciastro e sdolcinato in modo artefatto e stucchevole", "Che scorre velocemente lungo un pendio", "Dotato di una voce profonda e baritonale", "Estremamente sincero e diretto nel parlare"], correct: 0, note: "Dal latino 'mel' (miele) e 'fluere' (scorrere): dolce come il miele." },
+      { word: "SINEDDOCHE", options: ["Figura retorica che usa una parte per il tutto (es. 'vela' per nave)", "Ragionamento composto da due premesse e una conclusione", "Componimento poetico di quattordici versi", "Parola che imita un suono naturale"], correct: 0, note: "Figura retorica classica, ad esempio dire 'tetto' per indicare la casa." }
+    ];
+
+    const DB_BUFALA = [
+      { statement: "Gli squali esistevano sulla Terra prima ancora che comparissero gli alberi.", isTrue: true, explanation: "VERO! I primi squali apparvero circa 400 milioni di anni fa, mentre i primi alberi compaiono circa 350 milioni di anni fa." },
+      { statement: "La Grande Muraglia Cinese è l'unica costruzione umana visibile a occhio nudo dalla Luna.", isTrue: false, explanation: "BUFALA! È troppo stretta per essere vista dalla Luna senza telescopi; persino dall'orbita terrestre bassa è quasi invisibile." },
+      { statement: "L'Università di Oxford è più antica dell'Impero Azteco.", isTrue: true, explanation: "VERO! A Oxford si insegnava già intorno al 1096, mentre la fondazione di Tenochtitlán risale al 1325." },
+      { statement: "I camaleonti cambiano colore principalmente per mimetizzarsi con lo sfondo.", isTrue: false, explanation: "BUFALA! Cambiano colore soprattutto per regolare la temperatura corporea e comunicare emozioni agli altri camaleonti." },
+      { statement: "In Svizzera è illegale possedere un solo porcellino d'India.", isTrue: true, explanation: "VERO! La legge svizzera sul benessere animale vieta di tenerne uno solo perché soffrono terribilmente la solitudine." },
+      { statement: "Napoleone Bonaparte era insolitamente basso rispetto agli uomini della sua epoca.", isTrue: false, explanation: "BUFALA! Era alto circa 1,68 m, una statura nella media (o leggermente superiore) per un francese dell'Ottocento." },
+      { statement: "Il miele naturale, in un barattolo sigillato, non va mai a male.", isTrue: true, explanation: "VERO! Gli archeologi hanno trovato vasi di miele commestibile nelle tombe dell'Antico Egitto vecchi di oltre 3.000 anni." },
+      { statement: "I pipistrelli sono completamente ciechi e si orientano solo con gli ultrasuoni.", isTrue: false, explanation: "BUFALA! Tutti i pipistrelli ci vedono benissimo; molti hanno addirittura una vista notturna eccellente." },
+      { statement: "Su Venere un singolo giorno dura più di un intero anno venusiano.", isTrue: true, explanation: "VERO! Venere ruota su se stesso in 243 giorni terrestri, mentre impiega 225 giorni a girare intorno al Sole." },
+      { statement: "L'inventore delle patatine Pringles è stato sepolto dentro un tubo di Pringles.", isTrue: true, explanation: "VERO! Nel 2008, su sua espressa volontà, parte delle ceneri di Fredric Baur furono tumulate in un classico tubo." },
+      { statement: "Le banconote in euro sono stampate su carta ricavata dal legno di betulla.", isTrue: false, explanation: "BUFALA! Sono stampate su fibra di puro cotone, che dà loro la tipica resistenza e sonorità." },
+      { statement: "La Nintendo è stata fondata nel 1889 come azienda produttrice di carte da gioco.", isTrue: true, explanation: "VERO! Fusajiro Yamauchi fondò la Nintendo a Kyoto nel 1889 per produrre carte artigianali Hanafuda." }
+    ];
+
+    const DB_CATENE = [
+      { words: ["SOLE", "MARE", "CALMO", "TEMPO", "BELLO", "NEVE"], theme: "Dal cielo d'estate all'inverno" },
+      { words: ["MARE", "SALE", "PEPE", "NERO", "GATTO", "TEMPO"], theme: "Dalle onde al meteo" },
+      { words: ["NOTTE", "BIANCA", "NEVE", "PALLA", "PIEDE", "PORCO"], theme: "Modi di dire italiani" },
+      { words: ["MANO", "DESTRA", "SINISTRA", "OCCHIO", "NERO", "FUMO"], theme: "Corpo e colori" },
+      { words: ["CARTA", "GIOCO", "FORZA", "MAGGIORE", "PIAZZA", "AFFARI"], theme: "Dal tavolo verde alla Borsa" },
+      { words: ["PUNTO", "FERMO", "POSTA", "PRIORITARIA", "VIA", "LATTEA"], theme: "Dalla punteggiatura allo spazio" },
+      { words: ["ORO", "COLATO", "PIOMBO", "FUSO", "ORARIO", "CONTINUATO"], theme: "Metalli e tempo" },
+      { words: ["CUORE", "MATTO", "CAVALLO", "PAZZO", "SCATENA", "INFERNO"], theme: "Passioni e cinema" },
+      { words: ["LUNA", "MIELE", "API", "REGINA", "SCACCHI", "MATTI"], theme: "Dal romanticismo alla scacchiera" },
+      { words: ["COLPO", "FULMINE", "CIELO", "APERTO", "LIBRO", "GIALLO"], theme: "Meteo e lettura" },
+      { words: ["PANE", "BURRO", "FUSO", "ORARIO", "LAVORO", "NERO"], theme: "A tavola e in ufficio" },
+      { words: ["CAMPO", "SANTO", "SUBITO", "PRONTO", "SOCCORSO", "ROSSO"], theme: "Luoghi ed emergenze" }
+    ];
+
+    const DB_PREZZI = [
+      { item: "Macchina per caffè espresso professionale da casa (Acciaio Inox)", cat: "ELETTRODOMESTICI", desc: "Pompa da 15 bar, macinacaffè integrato e lancia vapore.", price: 649, svg: `<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto"><rect x="25" y="18" width="70" height="84" rx="12" fill="#cbd5e1" stroke="#fbbf24" stroke-width="4"/><rect x="35" y="30" width="50" height="24" rx="6" fill="#0f172a"/><circle cx="60" cy="42" r="7" fill="#fbbf24"/><rect x="44" y="64" width="32" height="24" rx="4" fill="#ffffff"/><path d="M76 70 h8 a6 6 0 0 1 0 12 h-8" fill="none" stroke="#ffffff" stroke-width="3"/></svg>` },
+      { item: "Giradischi Hi-Fi Vintage a trazione diretta con testina magnetica", cat: "AUDIO & VINILI", desc: "Piatto in alluminio pressofuso, braccio a S e coperchio antipolvere.", price: 349, svg: `<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto"><rect x="16" y="26" width="88" height="68" rx="10" fill="#78350f" stroke="#fbbf24" stroke-width="4"/><circle cx="52" cy="60" r="26" fill="#0f172a" stroke="#64748b" stroke-width="2"/><circle cx="52" cy="60" r="8" fill="#f59e0b"/><path d="M88 38 L72 68" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round"/></svg>` },
+      { item: "Monopattino Elettrico Urbano con autonomia 45 km e frecce LED", cat: "MOBILITÀ SMART", desc: "Motore 500W, doppio freno a disco e pneumatici tubeless.", price: 599, svg: `<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto"><circle cx="30" cy="92" r="12" fill="#1e293b" stroke="#22d3ee" stroke-width="4"/><circle cx="92" cy="92" r="12" fill="#1e293b" stroke="#22d3ee" stroke-width="4"/><path d="M30 92 H80 L68 32 H56" fill="none" stroke="#fbbf24" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>` },
+      { item: "Forno per Pizza da esterno a gas con pietra refrattaria rotante", cat: "CUCINA OUTDOOR", desc: "Raggiunge i 500°C in 18 minuti per pizze napoletane veraci.", price: 579, svg: `<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto"><path d="M22 86 C22 36, 98 36, 98 86 Z" fill="#334155" stroke="#fbbf24" stroke-width="4"/><path d="M40 86 C40 58, 80 58, 80 86 Z" fill="#f97316"/><rect x="18" y="86" width="84" height="10" rx="4" fill="#94a3b8"/></svg>` },
+      { item: "Drone Piegevole 4K HDR con sensori ostacoli omnidirezionali", cat: "TECNOLOGIA", desc: "Peso sotto i 249g, 34 minuti di volo e radiocomando con schermo.", price: 799, svg: `<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto"><line x1="25" y1="35" x2="95" y2="85" stroke="#94a3b8" stroke-width="5"/><line x1="95" y1="35" x2="25" y2="85" stroke="#94a3b8" stroke-width="5"/><rect x="46" y="42" width="28" height="36" rx="8" fill="#e2e8f0" stroke="#22d3ee" stroke-width="3"/><circle cx="25" cy="35" r="10" fill="none" stroke="#fbbf24" stroke-width="3"/><circle cx="95" cy="35" r="10" fill="none" stroke="#fbbf24" stroke-width="3"/><circle cx="25" cy="85" r="10" fill="none" stroke="#fbbf24" stroke-width="3"/><circle cx="95" cy="85" r="10" fill="none" stroke="#fbbf24" stroke-width="3"/></svg>` },
+      { item: "Set LEGO Millennium Falcon Ultimate Collector Series (7.541 pezzi)", cat: "COLLEZIONISMO", desc: "Il celebre modello gigante da collezione lungo ben 84 cm.", price: 849, svg: `<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto"><circle cx="60" cy="60" r="36" fill="#94a3b8" stroke="#fbbf24" stroke-width="4"/><polygon points="60,16 48,40 72,40" fill="#cbd5e1"/><circle cx="60" cy="60" r="10" fill="#334155"/><rect x="78" y="44" width="14" height="22" rx="4" fill="#64748b"/></svg>` },
+      { item: "Valigia Trolley Cabin in Alluminio Anodizzato Antiurto", cat: "VIAGGI & LUSSO", desc: "Chiusure TSA integrate, 4 ruote silenziose e scocca rigida.", price: 1150, svg: `<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto"><rect x="34" y="34" width="52" height="64" rx="8" fill="#cbd5e1" stroke="#fbbf24" stroke-width="4"/><path d="M48 34 V18 H72 V34" fill="none" stroke="#94a3b8" stroke-width="4"/><circle cx="44" cy="102" r="5" fill="#fbbf24"/><circle cx="76" cy="102" r="5" fill="#fbbf24"/></svg>` },
+      { item: "Bistecca Fiorentina di Chianina IGP (1,4 kg) al ristorante stellato", cat: "ALTA GASTRONOMIA", desc: "Frollatura 60 giorni, servita al tavolo con contorno.", price: 126, svg: `<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto"><path d="M26 64 C26 36, 94 34, 94 64 C94 88, 62 94, 42 86 C30 82, 26 74, 26 64 Z" fill="#be123c" stroke="#fda4af" stroke-width="4"/><path d="M54 44 V86 M54 64 H88" stroke="#fef3c7" stroke-width="6" stroke-linecap="round"/></svg>` },
+      { item: "Tartufo Bianco d'Alba Pregiato (pezzatura da 100 grammi)", cat: "ECCELLENZE", desc: "Quotazione media di mercato in stagione ad Alba.", price: 450, svg: `<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto"><path d="M32 66 C26 44, 52 28, 76 34 C96 40, 98 70, 82 84 C64 98, 36 86, 32 66 Z" fill="#d6d3d1" stroke="#fbbf24" stroke-width="4"/><circle cx="52" cy="54" r="3" fill="#78716c"/><circle cx="70" cy="64" r="4" fill="#78716c"/><circle cx="58" cy="74" r="3" fill="#78716c"/></svg>` },
+      { item: "Robot Aspirapolvere e Lavapavimenti con base autopulente", cat: "CASA SMART", desc: "Navigazione laser LiDAR, lavaggio moci ad acqua calda.", price: 999, svg: `<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto"><circle cx="60" cy="64" r="34" fill="#1e293b" stroke="#22d3ee" stroke-width="4"/><circle cx="60" cy="54" r="9" fill="#0f172a" stroke="#fbbf24" stroke-width="3"/><path d="M42 82 H78" stroke="#34d399" stroke-width="4" stroke-linecap="round"/></svg>` },
+      { item: "Chitarra Elettrica Iconica Corpo Ontano e 3 Single-Coil", cat: "STRUMENTI MUSICALI", desc: "Manico in acero satinato, ponte tremolo vintage e custodia.", price: 829, svg: `<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto"><path d="M42 74 C28 78, 26 98, 44 102 C62 106, 70 90, 62 80 L94 34 L86 26 L54 72 C48 68, 44 72, 42 74 Z" fill="#ef4444" stroke="#fbbf24" stroke-width="3"/></svg>` },
+      { item: "Bottiglia di Champagne Millesimato di Prestigio (75 cl) in cofanetto", cat: "ENOTECA", desc: "Cuvée storica affinata sui lieviti per oltre 8 anni.", price: 245, svg: `<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto"><path d="M54 18 H66 V38 L76 56 V102 H44 V56 L54 38 Z" fill="#065f46" stroke="#fbbf24" stroke-width="3"/><rect x="48" y="66" width="24" height="18" rx="2" fill="#fef3c7"/></svg>` }
+    ];
+
+    const DB_ANNI = [
+      { prompt: "'Bohemian Rhapsody' — Queen", cat: "MUSICA", year: 1975, hint: "Capolavoro rock da quasi 6 minuti dell'album A Night at the Opera." },
+      { prompt: "Caduta del Muro di Berlino", cat: "STORIA", year: 1989, hint: "La storica notte del 9 novembre." },
+      { prompt: "Primo sbarco dell'uomo sulla Luna (Apollo 11)", cat: "STORIA", year: 1969, hint: "Neil Armstrong e Buzz Aldrin nel Mare della Tranquillità." },
+      { prompt: "'Nel blu, dipinto di blu' — Domenico Modugno", cat: "MUSICA", year: 1958, hint: "Trionfò a Sanremo diventando celebre nel mondo come 'Volare'." },
+      { prompt: "Presentazione del primo Apple iPhone da parte di Steve Jobs", cat: "TECNOLOGIA", year: 2007, hint: "Rivoluzionò per sempre il mondo degli smartphone." },
+      { prompt: "Vittoria dell'Italia ai Mondiali di Calcio in Spagna", cat: "SPORT & STORIA", year: 1982, hint: "Finale Italia - Germania Ovest 3-1 a Madrid." },
+      { prompt: "'Thriller' — Michael Jackson", cat: "MUSICA", year: 1982, hint: "L'album più venduto di tutti i tempi." },
+      { prompt: "Entrata in circolazione dell'Euro in Italia", cat: "STORIA", year: 2002, hint: "Addio alla vecchia Lira il 1° gennaio." },
+      { prompt: "'La solitudine' — Laura Pausini", cat: "MUSICA", year: 1993, hint: "Vittoria al Festival di Sanremo nella categoria Novità." },
+      { prompt: "Uscita nei cinema del film 'Titanic' di James Cameron", cat: "CINEMA", year: 1997, hint: "Vinse ben 11 Premi Oscar." },
+      { prompt: "'50 Special' — Lùnapop", cat: "MUSICA", year: 1999, hint: "Tormentone estivo sui colli bolognesi." },
+      { prompt: "'Zitti e buoni' — Måneskin (Sanremo ed Eurovision)", cat: "MUSICA", year: 2021, hint: "Doppietta storica per la rock band romana." }
+    ];
+
+    const DB_TRIELLO = [
+      {
+        category: "STORIA", icon: "🏛️",
+        questions: [
+          { q: "Quale imperatore romano fece costruire il celebre Vallo in Britannia?", options: ["Adriano", "Traiano", "Nerone", "Costantino"], correct: 0 },
+          { q: "Chi fu il primo Presidente della Repubblica Italiana?", options: ["Enrico De Nicola", "Luigi Einaudi", "Alcide De Gasperi", "Sandro Pertini"], correct: 0 },
+          { q: "In quale città fu firmata la pace del 1919 con la Germania dopo la Prima Guerra Mondiale?", options: ["Versailles", "Vienna", "Ginevra", "Utrecht"], correct: 0 }
+        ]
+      },
+      {
+        category: "MUSICA", icon: "🎵",
+        questions: [
+          { q: "Quali artisti detengono il record di vittorie al Festival di Sanremo (4 ciascuno)?", options: ["Domenico Modugno e Claudio Villa", "Adriano Celentano e Mina", "Vasco Rossi e Ligabue", "Gianni Morandi e Massimo Ranieri"], correct: 0 },
+          { q: "Chi ha composto i quattro concerti per violino noti come 'Le quattro stagioni'?", options: ["Antonio Vivaldi", "Giuseppe Verdi", "Gioachino Rossini", "Niccolò Paganini"], correct: 0 },
+          { q: "Quale celebre band inglese ha pubblicato 'The Dark Side of the Moon'?", options: ["Pink Floyd", "Led Zeppelin", "The Beatles", "The Rolling Stones"], correct: 0 }
+        ]
+      },
+      {
+        category: "CINEMA & TV", icon: "🎬",
+        questions: [
+          { q: "Chi ha diretto e interpretato il film premio Oscar 'La vita è bella'?", options: ["Roberto Benigni", "Giuseppe Tornatore", "Paolo Sorrentino", "Nanni Moretti"], correct: 0 },
+          { q: "Come si chiama il martello incantato di Thor nei film Marvel?", options: ["Mjölnir", "Stormbreaker", "Excalibur", "Gungnir"], correct: 0 },
+          { q: "Quale regista ha diretto 'Pulp Fiction' e 'Kill Bill'?", options: ["Quentin Tarantino", "Martin Scorsese", "Steven Spielberg", "Christopher Nolan"], correct: 0 }
+        ]
+      },
+      {
+        category: "GEOGRAFIA", icon: "🌍",
+        questions: [
+          { q: "Qual è il fiume più lungo d'Italia?", options: ["Po", "Adige", "Tevere", "Arno"], correct: 0 },
+          { q: "Qual è la capitale dell'Australia?", options: ["Canberra", "Sydney", "Melbourne", "Perth"], correct: 0 },
+          { q: "Quale stretto separa l'Europa dall'Africa?", options: ["Stretto di Gibilterra", "Stretto di Messina", "Stretto dei Dardanelli", "Stretto di Bering"], correct: 0 }
+        ]
+      },
+      {
+        category: "SCIENZA", icon: "🔬",
+        questions: [
+          { q: "Qual è il simbolo chimico dell'oro nella tavola periodica?", options: ["Au", "Ag", "Or", "Fe"], correct: 0 },
+          { q: "Qual è il pianeta più grande del Sistema Solare?", options: ["Giove", "Saturno", "Urano", "Nettuno"], correct: 0 },
+          { q: "Quante ossa compongono all'incirca lo scheletro di un essere umano adulto?", options: ["206", "154", "280", "312"], correct: 0 }
+        ]
+      },
+      {
+        category: "SPORT", icon: "🏅",
+        questions: [
+          { q: "Quanti giocatori per squadra sono in campo contemporaneamente nella pallavolo?", options: ["6", "5", "7", "8"], correct: 0 },
+          { q: "Quale tennista italiano ha vinto gli Australian Open nel 2024 e nel 2025?", options: ["Jannik Sinner", "Matteo Berrettini", "Lorenzo Musetti", "Fabio Fognini"], correct: 0 },
+          { q: "Di che colore è la maglia del leader della classifica generale al Giro d'Italia?", options: ["Rosa", "Gialla", "Rossa", "Azzurra"], correct: 0 }
+        ]
+      }
+    ];
+
+    const AVATARS = ["🦊", "🦁", "🐼", "🐸", "🦄", "🐙", "🐯", "🐧", "🦖", "🐝", "🐨", "🦉", "🐲", "🤖", "👽", "🤠"];
+    const PEER_PREFIX = "grangala3-quiz-";
+
+    // =========================================================================
+    // 3. STATO APPLICATIVO A 3 RUOLI (TV | PRESENTATORE | GIOCATORE) + DEMO
+    // =========================================================================
+    const urlParams = new URLSearchParams(window.location.search);
+    const roomFromUrl = (urlParams.get('room') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+    const roleFromUrl = (urlParams.get('role') || '').toLowerCase();
+    const isIsolatedEnv = window.location.protocol === 'blob:' || window.location.protocol === 'file:' || window.location.protocol === 'about:';
+
+    const state = {
+      // view: 'landing' | 'tv' | 'join' | 'presenter' | 'controller' | 'demo'
+      view: roomFromUrl ? 'join' : 'landing',
+      joinRole: roleFromUrl === 'presenter' ? 'presenter' : 'player', // 'presenter' | 'player'
+      roomCode: roomFromUrl || '',
+      isDemoMode: false,
+      demoTab: 'tv', // 'tv' | 'presenter' | 'player'
+      demoActivePlayerId: 'demo_marco',
+
+      peer: null,
+      peerStatus: 'idle', // idle | connecting | ready | error
+      peerErrorMsg: '',
+      hostPlayerConns: {}, // TV: playerId -> DataConnection
+      hostPresenterConns: [], // TV: DataConnection[] del presentatore
+      clientConn: null, // Smartphone (Presentatore o Giocatore) -> TV
+      reconnectTimer: null,
+
+      playerId: 'p_' + Math.random().toString(36).substring(2, 10),
+      playerName: '',
+      playerAvatar: AVATARS[Math.floor(Math.random() * AVATARS.length)],
+
+      roomData: null,
+      players: {},
+      presenterOnline: false,
+
+      timerInterval: null,
+      timeLeft: 0,
+      roundStartTime: 0,
+      usedIndices: { parole: [], bufala: [], catena: [], prezzo: [], anno: [] },
+
+      // STATI LOCALI CONTROLLER (sempre azzerati ad ogni roundKey)
+      lastRoundKey: '',
+      numericInputBuffer: '',
+      sliderYearValue: 1995,
+      catenaWordBuffer: ''
+    };
+
+    function resetControllerInputs() {
+      state.numericInputBuffer = '';
+      state.sliderYearValue = 1995;
+      state.catenaWordBuffer = '';
+    }
+
+    function computeRoundKey(r) {
+      if (!r) return '';
+      return `${r.currentGame || 'none'}-${r.roundNumber || 0}-${r.phase || 'lobby'}-${r.trielloTurnPlayerId || 'none'}-${r.trielloStealOpen ? '1' : '0'}-${r.buzzedPlayerId || 'none'}-${r.revealedCount || 0}`;
+    }
+
+    function checkAndSyncRoundReset(newRoomData) {
+      if (!newRoomData) return;
+      const incomingKey = newRoomData.roundKey || computeRoundKey(newRoomData);
+      if (state.lastRoundKey !== incomingKey) {
+        state.lastRoundKey = incomingKey;
+        resetControllerInputs();
+      }
+    }
+
+    // =========================================================================
+    // 4. UTILITY UI
+    // =========================================================================
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toast-box');
+      if (!box) return;
+      const div = document.createElement('div');
+      const palette = {
+        info: 'bg-slate-900/95 border-cyan-400 text-cyan-100',
+        success: 'bg-emerald-950/95 border-emerald-400 text-emerald-100',
+        warn: 'bg-amber-950/95 border-amber-400 text-amber-100',
+        error: 'bg-rose-950/95 border-rose-500 text-rose-100'
+      };
+      div.className = `px-4 py-3 rounded-2xl border-2 shadow-2xl text-sm font-bold text-center animate-pop backdrop-blur-md ${palette[type] || palette.info}`;
+      div.textContent = msg;
+      box.appendChild(div);
+      setTimeout(() => {
+        div.style.opacity = '0';
+        div.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => div.remove(), 260);
+      }, 2600);
+    }
+
+    function makeRoomCode() {
+      const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+      let out = '';
+      for (let i = 0; i < 4; i++) out += letters[Math.floor(Math.random() * letters.length)];
+      return out;
+    }
+
+    function pickItem(key, list) {
+      let used = state.usedIndices[key] || [];
+      if (used.length >= list.length) used = [];
+      const avail = list.map((_, i) => i).filter(i => !used.includes(i));
+      const idx = avail[Math.floor(Math.random() * avail.length)];
+      used.push(idx);
+      state.usedIndices[key] = used;
+      return list[idx];
+    }
+
+    function getSortedPlayers() {
+      return Object.values(state.players || {}).sort((a, b) => (b.score || 0) - (a.score || 0));
+    }
+
+    function copyToClipboard(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast("Link copiato negli appunti!", 'success');
+      } catch (e) {
+        showToast("Copia manuale richiesta.", 'warn');
+      }
+      ta.remove();
+    }
+
+    // =========================================================================
+    // 5. MOTORE PEER-TO-PEER (TV ↔ PRESENTATORE & GIOCATORI)
+    // =========================================================================
+    function cleanupPeer() {
+      clearTimeout(state.reconnectTimer);
+      if (state.clientConn) {
+        try { state.clientConn.close(); } catch (e) {}
+        state.clientConn = null;
+      }
+      Object.values(state.hostPlayerConns).forEach(c => { try { c.close(); } catch (e) {} });
+      state.hostPlayerConns = {};
+      state.hostPresenterConns.forEach(c => { try { c.close(); } catch (e) {} });
+      state.hostPresenterConns = [];
+      if (state.peer) {
+        try { state.peer.destroy(); } catch (e) {}
+        state.peer = null;
+      }
+      state.peerStatus = 'idle';
+      state.presenterOnline = false;
+    }
+
+    function syncAllPeers() {
+      if (state.isDemoMode || !state.roomData) return;
+      state.roomData.roundKey = computeRoundKey(state.roomData);
+      state.roomData.timeLeft = state.timeLeft;
+      const packet = {
+        type: 'STATE_SYNC',
+        roomData: state.roomData,
+        players: state.players,
+        presenterOnline: state.presenterOnline
+      };
+      Object.values(state.hostPlayerConns).forEach(conn => {
+        if (conn && conn.open) {
+          try { conn.send(packet); } catch (e) {}
+        }
+      });
+      state.hostPresenterConns.forEach(conn => {
+        if (conn && conn.open) {
+          try { conn.send(packet); } catch (e) {}
+        }
+      });
+    }
+
+    function createInitialRoom(code) {
+      return {
+        code,
+        status: 'lobby',
+        currentGame: null,
+        phase: 'lobby',
+        roundNumber: 0,
+        roundKey: 'none-0-lobby-none-0-none-0',
+        timeLeft: 0,
+        questionData: null,
+        revealedCount: 1,
+        revealedLetters: {},
+        catenaRingValue: 500,
+        buzzedPlayerId: null,
+        buzzedPlayerName: null,
+        trielloBoard: null,
+        trielloTurnPlayerId: null,
+        trielloSelectedCat: null,
+        trielloPrizeValue: null,
+        trielloPassedFrom: [],
+        trielloDisabledOption: null,
+        trielloStealOpen: false,
+        trielloLastOutcome: null,
+        trielloNextTurn: null
+      };
+    }
+
+    function startTvHost() {
+      sfx.init();
+      sfx.fanfare();
+      cleanupPeer();
+
+      const code = makeRoomCode();
+      state.roomCode = code;
+      state.isDemoMode = false;
+      state.peerStatus = 'connecting';
+      state.peerErrorMsg = '';
+      state.players = {};
+      state.roomData = createInitialRoom(code);
+      state.view = 'tv';
+      render();
+
+      if (typeof Peer === 'undefined') {
+        state.peerStatus = 'error';
+        state.peerErrorMsg = 'Libreria PeerJS non disponibile offline.';
+        render();
+        return;
+      }
+
+      try {
+        const peer = new Peer(PEER_PREFIX + code, { debug: 0 });
+        state.peer = peer;
+
+        peer.on('open', () => {
+          state.peerStatus = 'ready';
+          showToast(`Tabellone TV "${code}" pronto!`, 'success');
+          render();
+        });
+
+        peer.on('connection', (conn) => {
+          conn.on('open', () => {
+            state.roomData.roundKey = computeRoundKey(state.roomData);
+            state.roomData.timeLeft = state.timeLeft;
+            conn.send({
+              type: 'STATE_SYNC',
+              roomData: state.roomData,
+              players: state.players,
+              presenterOnline: state.presenterOnline
+            });
+          });
+
+          conn.on('data', (msg) => {
+            onTvReceiveMessage(conn, msg);
+          });
+
+          conn.on('close', () => {
+            if (conn._isPresenter) {
+              state.hostPresenterConns = state.hostPresenterConns.filter(c => c !== conn);
+              state.presenterOnline = state.hostPresenterConns.some(c => c && c.open);
+              syncAllPeers();
+              render();
+            } else if (conn._playerId && state.players[conn._playerId]) {
+              state.players[conn._playerId].connected = false;
+              syncAllPeers();
+              render();
+            }
+          });
+        });
+
+        peer.on('error', (err) => {
+          if (err.type === 'unavailable-id') {
+            startTvHost();
+            return;
+          }
+          state.peerStatus = 'error';
+          state.peerErrorMsg = 'WebRTC limitato in questo ambiente locale/isolato.';
+          render();
+        });
+      } catch (e) {
+        state.peerStatus = 'error';
+        state.peerErrorMsg = 'Errore avvio PeerJS.';
+        render();
+      }
+    }
+
+    function onTvReceiveMessage(conn, msg) {
+      if (!msg || typeof msg !== 'object') return;
+
+      // 1. Ingresso Presentatore
+      if (msg.type === 'JOIN_PRESENTER') {
+        conn._isPresenter = true;
+        if (!state.hostPresenterConns.includes(conn)) {
+          state.hostPresenterConns.push(conn);
+        }
+        state.presenterOnline = true;
+        sfx.join();
+        showToast("Presentatore collegato alla regia!", 'success');
+        syncAllPeers();
+        render();
+        return;
+      }
+
+      // 2. Comandi di Regia dal Presentatore
+      if (msg.type === 'REGIA_CMD') {
+        executeRegiaCommand(msg.cmd, msg.data || {});
+        return;
+      }
+
+      // 3. Ingresso Giocatore
+      if (msg.type === 'JOIN_PLAYER') {
+        const pid = msg.playerId;
+        conn._playerId = pid;
+        state.hostPlayerConns[pid] = conn;
+        const isNew = !state.players[pid];
+        const prevScore = state.players[pid]?.score || 0;
+
+        state.players[pid] = {
+          id: pid,
+          name: (msg.name || 'Giocatore').slice(0, 14),
+          avatar: msg.avatar || '🦊',
+          score: prevScore,
+          answer: state.players[pid]?.answer ?? null,
+          answerTime: state.players[pid]?.answerTime ?? null,
+          connected: true
+        };
+        if (isNew) sfx.join();
+        syncAllPeers();
+        render();
+        return;
+      }
+
+      // 4. Azioni dei Giocatori
+      if (msg.type === 'PLAYER_ACTION') {
+        if (state.players[msg.playerId]) {
+          handlePlayerAction(msg.playerId, msg.payload);
+        }
+      } else if (msg.type === 'TRIELLO_PICK') {
+        if (state.roomData?.phase === 'triello_pick' && state.roomData?.trielloTurnPlayerId === msg.playerId) {
+          trielloPickCategory(msg.catIdx);
+        }
+      } else if (msg.type === 'TRIELLO_ANSWER') {
+        trielloEvaluateAnswer(msg.playerId, msg.optionIdx);
+      } else if (msg.type === 'TRIELLO_STEAL_BUZZ') {
+        trielloClaimSteal(msg.playerId);
+      }
+    }
+
+    function connectClientPeer(code, role, isReconnect = false) {
+      if (typeof Peer === 'undefined') {
+        state.peerStatus = 'error';
+        state.peerErrorMsg = 'Libreria PeerJS non caricata.';
+        render();
+        return;
+      }
+
+      if (!isReconnect) {
+        cleanupPeer();
+        state.peerStatus = 'connecting';
+        state.peerErrorMsg = '';
+        render();
+      }
+
+      const peer = new Peer(undefined, { debug: 0 });
+      state.peer = peer;
+
+      peer.on('open', () => {
+        const conn = peer.connect(PEER_PREFIX + code, { reliable: true });
+        state.clientConn = conn;
+
+        const guard = setTimeout(() => {
+          if (state.peerStatus !== 'ready') {
+            state.peerStatus = 'error';
+            state.peerErrorMsg = `Nessuna TV trovata con codice "${code}".`;
+            render();
+          }
+        }, 7500);
+
+        conn.on('open', () => {
+          clearTimeout(guard);
+          state.peerStatus = 'ready';
+          if (role === 'presenter') {
+            state.view = 'presenter';
+            conn.send({ type: 'JOIN_PRESENTER' });
+            if (!isReconnect) {
+              sfx.join();
+              showToast(`Console Presentatore collegata a ${code}!`, 'success');
+            }
+          } else {
+            state.view = 'controller';
+            conn.send({
+              type: 'JOIN_PLAYER',
+              playerId: state.playerId,
+              name: state.playerName,
+              avatar: state.playerAvatar
+            });
+            if (!isReconnect) {
+              sfx.join();
+              showToast(`Collegato alla stanza ${code}!`, 'success');
+            }
+          }
+          render();
+        });
+
+        conn.on('data', (msg) => {
+          if (msg && msg.type === 'STATE_SYNC') {
+            state.roomData = msg.roomData;
+            state.players = msg.players || {};
+            state.presenterOnline = !!msg.presenterOnline;
+            if (typeof msg.roomData?.timeLeft === 'number') {
+              state.timeLeft = msg.roomData.timeLeft;
+            }
+            checkAndSyncRoundReset(state.roomData);
+            render();
+          }
+        });
+
+        conn.on('close', () => {
+          state.peerStatus = 'connecting';
+          render();
+          clearTimeout(state.reconnectTimer);
+          state.reconnectTimer = setTimeout(() => {
+            if ((state.view === 'controller' || state.view === 'presenter') && state.roomCode) {
+              connectClientPeer(state.roomCode, role, true);
+            }
+          }, 2000);
+        });
+
+        conn.on('error', () => {
+          clearTimeout(guard);
+          state.peerStatus = 'error';
+          state.peerErrorMsg = 'Connessione persa con la TV.';
+          render();
+        });
+      });
+
+      peer.on('error', (err) => {
+        state.peerStatus = 'error';
+        state.peerErrorMsg = err.type === 'peer-unavailable'
+          ? `Nessuna TV attiva con codice "${code}".`
+          : 'Errore di rete WebRTC.';
+        render();
+      });
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && state.roomCode) {
+        if ((state.view === 'controller' || state.view === 'presenter') && (!state.clientConn || !state.clientConn.open)) {
+          connectClientPeer(state.roomCode, state.view === 'presenter' ? 'presenter' : 'player', true);
+        }
+      }
+    });
+
+    function submitJoinForm(rawCode, rawName, avatar, role) {
+      const code = (rawCode || '').trim().toUpperCase().replace(/[^A-Z]/g, '');
+      if (code.length !== 4) {
+        showToast("Inserisci il codice stanza di 4 lettere!", 'error');
+        return;
+      }
+      sfx.init();
+      state.roomCode = code;
+      state.joinRole = role;
+
+      if (role === 'presenter') {
+        connectClientPeer(code, 'presenter', false);
+      } else {
+        const name = (rawName || '').trim();
+        if (!name) {
+          showToast("Inserisci il tuo nome!", 'error');
+          return;
+        }
+        state.playerName = name.slice(0, 14);
+        state.playerAvatar = avatar;
+        resetControllerInputs();
+        connectClientPeer(code, 'player', false);
+      }
+    }
+
+    // =========================================================================
+    // 6. MODALITÀ DEMO LOCALE (Switch istantaneo TV / Presentatore / Giocatore)
+    // =========================================================================
+    function startDemoMode() {
+      sfx.init();
+      sfx.fanfare();
+      cleanupPeer();
+      resetControllerInputs();
+
+      state.roomCode = 'DEMO';
+      state.isDemoMode = true;
+      state.presenterOnline = true;
+      state.view = 'demo';
+      state.demoTab = 'tv';
+      state.roomData = createInitialRoom('DEMO');
+      state.players = {
+        demo_marco: { id: 'demo_marco', name: 'Marco', avatar: '🦁', score: 0, answer: null, answerTime: null, connected: true },
+        demo_giulia: { id: 'demo_giulia', name: 'Giulia', avatar: '🦊', score: 0, answer: null, answerTime: null, connected: true },
+        demo_luca: { id: 'demo_luca', name: 'Luca', avatar: '🐼', score: 0, answer: null, answerTime: null, connected: true }
+      };
+      state.demoActivePlayerId = 'demo_marco';
+      render();
+    }
+
+    // =========================================================================
+    // 7. MOTORE DI REGIA & LOGICA DEI 6 GIOCHI
+    // =========================================================================
+    function sendRegia(cmd, data = {}) {
+      if (state.isDemoMode || state.view === 'tv') {
+        executeRegiaCommand(cmd, data);
+        return;
+      }
+      if (state.clientConn && state.clientConn.open) {
+        state.clientConn.send({ type: 'REGIA_CMD', cmd, data });
+      } else {
+        showToast("Connessione con la TV in corso...", 'warn');
+      }
+    }
+
+    function executeRegiaCommand(cmd, data) {
+      if (cmd === 'START_GAME') startGame(data.gameId);
+      else if (cmd === 'REVEAL_ROUND') revealRound();
+      else if (cmd === 'BACK_LOBBY') {
+        clearInterval(state.timerInterval);
+        resetControllerInputs();
+        patchHostRoom({ status: 'lobby', phase: 'lobby', currentGame: null });
+      }
+      else if (cmd === 'SHOW_LEADERBOARD') {
+        sfx.reveal();
+        patchHostRoom({ status: 'leaderboard', phase: 'leaderboard' });
+      }
+      else if (cmd === 'CONFETTI') {
+        sfx.fanfare();
+        spawnConfetti();
+        syncAllPeers();
+      }
+      else if (cmd === 'CATENA_LETTER') catenaNextLetter();
+      else if (cmd === 'CATENA_JUDGE') catenaJudge(data.isCorrect, data.isFullChain);
+      else if (cmd === 'TRIELLO_PICK') trielloPickCategory(data.catIdx);
+      else if (cmd === 'TRIELLO_SHOW_Q') trielloRevealQuestion();
+      else if (cmd === 'TRIELLO_SKIP_STEAL') trielloSkipSteal();
+      else if (cmd === 'TRIELLO_NEXT') trielloAdvanceTurn();
+      else if (cmd === 'ADJUST_SCORE') {
+        addScore(data.playerId, data.delta);
+        sfx.click();
+        syncAllPeers();
+        render();
+      }
+      else if (cmd === 'KICK_PLAYER') {
+        delete state.players[data.playerId];
+        syncAllPeers();
+        render();
+      }
+    }
+
+    function emitPlayerAction(type, extra = {}) {
+      if (state.isDemoMode) {
+        const pid = extra.playerId || state.demoActivePlayerId;
+        if (type === 'PLAYER_ACTION') handlePlayerAction(pid, extra.payload);
+        if (type === 'TRIELLO_PICK') trielloPickCategory(extra.catIdx);
+        if (type === 'TRIELLO_ANSWER') trielloEvaluateAnswer(pid, extra.optionIdx);
+        if (type === 'TRIELLO_STEAL_BUZZ') trielloClaimSteal(pid);
+        return;
+      }
+      if (state.clientConn && state.clientConn.open) {
+        state.clientConn.send({ type, playerId: state.playerId, ...extra });
+      } else {
+        showToast("Connessione con la TV in corso...", 'warn');
+      }
+    }
+
+    function handlePlayerAction(pid, payload) {
+      const p = state.players[pid];
+      if (!p) return;
+      const now = Date.now();
+
+      if (payload === '__BUZZ__') {
+        if (state.roomData?.currentGame === 'catena' && state.roomData?.phase === 'question' && !state.roomData?.buzzedPlayerId) {
+          sfx.buzzer();
+          state.roomData.phase = 'buzzed';
+          state.roomData.buzzedPlayerId = pid;
+          state.roomData.buzzedPlayerName = p.name;
+          p.answer = '__BUZZ__';
+          p.answerTime = now;
+          patchHostRoom({});
+        }
+        return;
+      }
+
+      p.answer = payload;
+      p.answerTime = now;
+      if (state.isDemoMode && typeof payload === 'number') {
+        // Mantiene sincronizzato
+      }
+      syncAllPeers();
+      render();
+    }
+
+    function patchHostRoom(updates) {
+      state.roomData = { ...state.roomData, ...updates };
+      state.roomData.roundKey = computeRoundKey(state.roomData);
+      state.roomData.timeLeft = state.timeLeft;
+      checkAndSyncRoundReset(state.roomData);
+      syncAllPeers();
+      render();
+    }
+
+    function clearAllAnswers() {
+      Object.values(state.players).forEach(p => {
+        p.answer = null;
+        p.answerTime = null;
+      });
+    }
+
+    function addScore(pid, delta) {
+      if (!state.players[pid]) return;
+      state.players[pid].score = Math.max(0, (state.players[pid].score || 0) + delta);
+    }
+
+    function runRoundTimer(seconds) {
+      clearInterval(state.timerInterval);
+      state.timeLeft = seconds;
+      state.roundStartTime = Date.now();
+      state.timerInterval = setInterval(() => {
+        if (state.timeLeft > 0) {
+          state.timeLeft -= 1;
+          if (state.timeLeft <= 5 && state.timeLeft > 0) sfx.tick();
+          const badge = document.getElementById('tv-timer-pill');
+          if (badge) badge.textContent = `${state.timeLeft}s`;
+          if (state.timeLeft % 2 === 0) syncAllPeers();
+        } else {
+          clearInterval(state.timerInterval);
+        }
+      }, 1000);
+    }
+
+    function startGame(gameId) {
+      sfx.init();
+      sfx.reveal();
+      clearAllAnswers();
+      resetControllerInputs();
+      const roundNumber = (state.roomData?.roundNumber || 0) + 1;
+
+      if (gameId === 'parole') {
+        const q = pickItem('parole', DB_PAROLE);
+        runRoundTimer(25);
+        patchHostRoom({
+          status: 'playing', currentGame: 'parole', phase: 'question',
+          roundNumber, questionData: q, buzzedPlayerId: null
+        });
+      } else if (gameId === 'bufala') {
+        const q = pickItem('bufala', DB_BUFALA);
+        runRoundTimer(20);
+        patchHostRoom({
+          status: 'playing', currentGame: 'bufala', phase: 'question',
+          roundNumber, questionData: q
+        });
+      } else if (gameId === 'catena') {
+        const q = pickItem('catena', DB_CATENE);
+        runRoundTimer(60);
+        patchHostRoom({
+          status: 'playing', currentGame: 'catena', phase: 'question',
+          roundNumber, questionData: q,
+          revealedCount: 1, revealedLetters: {}, catenaRingValue: 500,
+          buzzedPlayerId: null, buzzedPlayerName: null
+        });
+      } else if (gameId === 'prezzo') {
+        const q = pickItem('prezzo', DB_PREZZI);
+        runRoundTimer(30);
+        patchHostRoom({
+          status: 'playing', currentGame: 'prezzo', phase: 'question',
+          roundNumber, questionData: q
+        });
+      } else if (gameId === 'anno') {
+        const q = pickItem('anno', DB_ANNI);
+        runRoundTimer(25);
+        patchHostRoom({
+          status: 'playing', currentGame: 'anno', phase: 'question',
+          roundNumber, questionData: q
+        });
+      } else if (gameId === 'triello') {
+        const prizePool = [300, 500, 700, 1000, 1500, 'RADDOPPIA'].sort(() => Math.random() - 0.5);
+        const board = DB_TRIELLO.map((cat, idx) => {
+          const rq = cat.questions[Math.floor(Math.random() * cat.questions.length)];
+          return {
+            index: idx, category: cat.category, icon: cat.icon,
+            prize: prizePool[idx], used: false, question: rq
+          };
+        });
+        const pids = Object.keys(state.players);
+        const starter = pids[0] || null;
+        if (state.isDemoMode && starter) state.demoActivePlayerId = starter;
+        patchHostRoom({
+          status: 'playing', currentGame: 'triello', phase: 'triello_pick',
+          roundNumber, trielloBoard: board, trielloTurnPlayerId: starter,
+          trielloSelectedCat: null, trielloPrizeValue: null,
+          trielloPassedFrom: [], trielloDisabledOption: null, trielloStealOpen: false
+        });
+      }
+    }
+
+    function revealRound() {
+      clearInterval(state.timerInterval);
+      const r = state.roomData;
+      const q = r.questionData;
+      const list = Object.values(state.players);
+
+      if (r.currentGame === 'parole') {
+        const winners = list.filter(p => p.answer === q.correct).sort((a, b) => (a.answerTime || 0) - (b.answerTime || 0));
+        winners.length > 0 ? sfx.correct() : sfx.wrong();
+        winners.forEach(p => {
+          const sec = Math.max(0, ((p.answerTime || state.roundStartTime) - state.roundStartTime) / 1000);
+          addScore(p.id, Math.max(500, Math.round(1000 - sec * 20)));
+        });
+        patchHostRoom({ phase: 'reveal' });
+      } else if (r.currentGame === 'bufala') {
+        const target = q.isTrue ? 'VERO' : 'BUFALA';
+        let hit = false;
+        list.forEach(p => {
+          if (p.answer === target) { hit = true; addScore(p.id, 700); }
+        });
+        hit ? sfx.correct() : sfx.wrong();
+        patchHostRoom({ phase: 'reveal' });
+      } else if (r.currentGame === 'prezzo') {
+        const real = q.price;
+        const valid = list.filter(p => typeof p.answer === 'number' && p.answer > 0 && p.answer <= real).sort((a, b) => b.answer - a.answer);
+        if (valid.length > 0) {
+          sfx.correct();
+          const best = valid[0].answer;
+          valid.filter(v => v.answer === best).forEach(w => {
+            addScore(w.id, 1000 + (w.answer === real ? 500 : 0));
+          });
+        } else {
+          sfx.wrong();
+        }
+        patchHostRoom({ phase: 'reveal' });
+      } else if (r.currentGame === 'anno') {
+        const target = q.year;
+        let hit = false;
+        list.forEach(p => {
+          if (typeof p.answer === 'number' && p.answer >= 1950) {
+            const pts = Math.max(0, 1000 - Math.abs(p.answer - target) * 100);
+            if (pts > 0) { hit = true; addScore(p.id, pts); }
+          }
+        });
+        hit ? sfx.correct() : sfx.wrong();
+        patchHostRoom({ phase: 'reveal' });
+      } else if (r.currentGame === 'catena') {
+        sfx.reveal();
+        patchHostRoom({ phase: 'reveal', revealedCount: q.words.length });
+      }
+    }
+
+    function catenaNextLetter() {
+      const r = state.roomData;
+      if (!r || !r.questionData) return;
+      const idx = r.revealedCount || 1;
+      const words = r.questionData.words;
+      if (idx >= words.length - 1) return;
+
+      const w = words[idx];
+      const map = { ...(r.revealedLetters || {}) };
+      const shown = map[idx] || 1;
+      const nextRingVal = Math.max(100, (r.catenaRingValue || 500) - 100);
+
+      if (shown < w.length) {
+        map[idx] = shown + 1;
+        sfx.tick();
+        if (map[idx] >= w.length) {
+          const nextIdx = idx + 1;
+          patchHostRoom({
+            revealedLetters: map,
+            revealedCount: nextIdx,
+            catenaRingValue: 500,
+            phase: nextIdx >= words.length - 1 ? 'reveal' : 'question',
+            buzzedPlayerId: null,
+            buzzedPlayerName: null
+          });
+        } else {
+          patchHostRoom({ revealedLetters: map, catenaRingValue: nextRingVal });
+        }
+      }
+    }
+
+    function catenaJudge(isCorrect, isFullChain = false) {
+      const r = state.roomData;
+      const pid = r.buzzedPlayerId;
+      if (isCorrect && pid) {
+        sfx.correct();
+        const total = r.questionData.words.length;
+        if (isFullChain) {
+          addScore(pid, 1500);
+          clearAllAnswers();
+          patchHostRoom({
+            revealedCount: total, phase: 'reveal',
+            buzzedPlayerId: null, buzzedPlayerName: null
+          });
+        } else {
+          const nextCount = Math.min(total - 1, (r.revealedCount || 1) + 1);
+          addScore(pid, r.catenaRingValue || 500);
+          clearAllAnswers();
+          patchHostRoom({
+            revealedCount: nextCount,
+            catenaRingValue: 500,
+            phase: nextCount >= total - 1 ? 'reveal' : 'question',
+            buzzedPlayerId: null, buzzedPlayerName: null
+          });
+        }
+      } else {
+        sfx.wrong();
+        if (pid) addScore(pid, -250);
+        clearAllAnswers();
+        patchHostRoom({
+          phase: 'question', buzzedPlayerId: null, buzzedPlayerName: null
+        });
+      }
+    }
+
+    function trielloPickCategory(catIdx) {
+      const r = state.roomData;
+      if (!r || !r.trielloBoard) return;
+      const cell = r.trielloBoard[catIdx];
+      if (!cell || cell.used) return;
+      sfx.reveal();
+      clearAllAnswers();
+      patchHostRoom({
+        phase: 'triello_value', trielloSelectedCat: catIdx,
+        trielloPrizeValue: cell.prize, trielloPassedFrom: [],
+        trielloDisabledOption: null, trielloStealOpen: false
+      });
+    }
+
+    function trielloRevealQuestion() {
+      sfx.tick();
+      clearAllAnswers();
+      patchHostRoom({ phase: 'triello_question', trielloStealOpen: false });
+    }
+
+    function trielloClaimSteal(pid) {
+      const r = state.roomData;
+      if (!r || r.phase !== 'triello_question' || !r.trielloStealOpen) return;
+      if ((r.trielloPassedFrom || []).includes(pid)) return;
+      sfx.buzzer();
+      if (state.isDemoMode) state.demoActivePlayerId = pid;
+      patchHostRoom({ trielloTurnPlayerId: pid, trielloStealOpen: false });
+    }
+
+    function trielloEvaluateAnswer(pid, optionIdx) {
+      const r = state.roomData;
+      if (r.phase !== 'triello_question' || r.trielloTurnPlayerId !== pid || r.trielloStealOpen) return;
+      const cell = r.trielloBoard[r.trielloSelectedCat];
+      const ok = optionIdx === cell.question.correct;
+      const pids = Object.keys(state.players);
+
+      if (ok) {
+        sfx.correct();
+        const curScore = state.players[pid]?.score || 0;
+        const gain = cell.prize === 'RADDOPPIA' ? Math.max(500, curScore) : Number(cell.prize);
+        addScore(pid, gain);
+        const updatedBoard = r.trielloBoard.map((c, i) => i === r.trielloSelectedCat ? { ...c, used: true } : c);
+        const finished = updatedBoard.every(c => c.used);
+        const nextPid = pids[(pids.indexOf(pid) + 1) % pids.length] || pid;
+
+        patchHostRoom({
+          trielloBoard: updatedBoard, phase: 'triello_result',
+          trielloLastOutcome: { success: true, playerName: state.players[pid]?.name, gain, correctOpt: cell.question.options[cell.question.correct] },
+          trielloNextTurn: finished ? null : nextPid
+        });
+      } else {
+        sfx.wrong();
+        const passed = [...(r.trielloPassedFrom || []), pid];
+        const remaining = pids.filter(id => !passed.includes(id));
+        if (remaining.length > 0 && passed.length === 1) {
+          if (state.isDemoMode) state.demoActivePlayerId = remaining[0];
+          patchHostRoom({ trielloPassedFrom: passed, trielloDisabledOption: optionIdx, trielloStealOpen: true });
+        } else {
+          const updatedBoard = r.trielloBoard.map((c, i) => i === r.trielloSelectedCat ? { ...c, used: true } : c);
+          const finished = updatedBoard.every(c => c.used);
+          const nextPid = pids[(pids.indexOf(pid) + 1) % pids.length] || pid;
+          patchHostRoom({
+            trielloBoard: updatedBoard, phase: 'triello_result', trielloStealOpen: false,
+            trielloLastOutcome: { success: false, playerName: state.players[pid]?.name, gain: 0, correctOpt: cell.question.options[cell.question.correct] },
+            trielloNextTurn: finished ? null : nextPid
+          });
+        }
+      }
+    }
+
+    function trielloSkipSteal() {
+      const r = state.roomData;
+      const cell = r.trielloBoard[r.trielloSelectedCat];
+      const pids = Object.keys(state.players);
+      const updatedBoard = r.trielloBoard.map((c, i) => i === r.trielloSelectedCat ? { ...c, used: true } : c);
+      const finished = updatedBoard.every(c => c.used);
+      const nextPid = pids[(pids.indexOf(r.trielloTurnPlayerId) + 1) % pids.length] || r.trielloTurnPlayerId;
+      sfx.wrong();
+      patchHostRoom({
+        trielloBoard: updatedBoard, phase: 'triello_result', trielloStealOpen: false,
+        trielloLastOutcome: { success: false, playerName: 'Nessuno', gain: 0, correctOpt: cell.question.options[cell.question.correct] },
+        trielloNextTurn: finished ? null : nextPid
+      });
+    }
+
+    function trielloAdvanceTurn() {
+      const r = state.roomData;
+      if (!r.trielloNextTurn) {
+        sfx.fanfare();
+        spawnConfetti();
+        patchHostRoom({ status: 'leaderboard', phase: 'leaderboard' });
+      } else {
+        if (state.isDemoMode) state.demoActivePlayerId = r.trielloNextTurn;
+        patchHostRoom({
+          phase: 'triello_pick', trielloTurnPlayerId: r.trielloNextTurn,
+          trielloSelectedCat: null, trielloPrizeValue: null,
+          trielloPassedFrom: [], trielloDisabledOption: null, trielloStealOpen: false
+        });
+      }
+    }
+
+    // =========================================================================
+    // 8. RENDERING SCHERMATE (LANDING, JOIN, TV PULITA, PRESENTATORE, GIOCATORE)
+    // =========================================================================
+    function render() {
+      const app = document.getElementById('app');
+      if (!app) return;
+
+      if (state.view === 'landing') {
+        app.innerHTML = renderLanding();
+        bindLanding();
+      } else if (state.view === 'join') {
+        app.innerHTML = renderJoin();
+        bindJoin();
+      } else if (state.view === 'tv') {
+        app.innerHTML = renderTvBroadcast(false);
+        bindTv();
+      } else if (state.view === 'presenter') {
+        app.innerHTML = renderPresenterConsole(false);
+        bindPresenter();
+      } else if (state.view === 'controller') {
+        app.innerHTML = renderPlayerPhone(state.playerId);
+        bindPhone(state.playerId);
+      } else if (state.view === 'demo') {
+        app.innerHTML = renderDemoWorkspace();
+        bindDemoWorkspace();
+      }
+    }
+
+    // --- LANDING ---
+    function renderLanding() {
+      return `
+        <div class="flex-1 flex flex-col items-center justify-center p-4 sm:p-8">
+          <div class="max-w-5xl w-full text-center space-y-6">
+            ${isIsolatedEnv ? `
+              <div class="p-3.5 rounded-2xl bg-amber-500/15 border border-amber-400/50 text-amber-200 text-xs sm:text-sm max-w-2xl mx-auto">
+                ℹ️ <strong>Nota ambiente locale/anteprima:</strong> per collegare dispositivi esterni (TV + Smartphone) carica questo file HTML su un link HTTPS gratuito (es. <em>Tiiny.host</em> o <em>Netlify Drop</em>), oppure testa subito tutti i 3 ruoli con la <strong>Demo Locale</strong> qui sotto!
+              </div>
+            ` : ''}
+
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-300 text-xs sm:text-sm font-extrabold tracking-widest uppercase">
+              <span>✨</span> SHOW TV A 3 RUOLI • PEER-TO-PEER DIRETTO <span>✨</span>
+            </div>
+
+            <h1 class="text-4xl sm:text-6xl md:text-7xl font-black tracking-tight uppercase leading-none">
+              <span class="gold-text drop-shadow-[0_6px_24px_rgba(251,191,36,0.35)]">GRAN GALÀ</span><br/>
+              <span class="text-white">DEI QUIZ</span>
+            </h1>
+
+            <p class="text-slate-300 text-base sm:text-xl max-w-2xl mx-auto font-medium">
+              Tabellone TV pulito per lo spettacolo, Console privata sul telefono del Presentatore e pulsantiere reattive per tutti gli amici!
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 max-w-5xl mx-auto pt-2">
+              <!-- 1. SCHERMO TV -->
+              <button id="btn-role-tv" class="btn-push glass-stage neon-gold p-6 rounded-3xl text-left group hover:bg-amber-500/10 cursor-pointer flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between mb-3">
+                    <span class="text-4xl">📺</span>
+                    <span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-400 text-slate-950 uppercase">1. Tabellone</span>
+                  </div>
+                  <h2 class="text-xl sm:text-2xl font-black text-white group-hover:text-amber-300 transition">APRI SCHERMO TV</h2>
+                  <p class="text-slate-300 text-xs sm:text-sm mt-2">Mostra solo lo spettacolo a tutto schermo, QR Code, timer e classifica senza bottoni o spoiler.</p>
+                </div>
+                <div class="mt-4 text-xs font-extrabold text-amber-300 uppercase">Crea la stanza →</div>
+              </button>
+
+              <!-- 2. CONSOLE PRESENTATORE -->
+              <button id="btn-role-presenter" class="btn-push glass-stage neon-purple p-6 rounded-3xl text-left group hover:bg-purple-500/10 cursor-pointer flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between mb-3">
+                    <span class="text-4xl">🎙️</span>
+                    <span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-purple-400 text-slate-950 uppercase">2. Regia</span>
+                  </div>
+                  <h2 class="text-xl sm:text-2xl font-black text-white group-hover:text-purple-300 transition">SONO IL PRESENTATORE</h2>
+                  <p class="text-slate-300 text-xs sm:text-sm mt-2">Vedi in anticipo risposte e parole segrete sul tuo telefono, aggiungi lettere ne La Catena e guida lo show.</p>
+                </div>
+                <div class="mt-4 text-xs font-extrabold text-purple-300 uppercase">Entra in regia →</div>
+              </button>
+
+              <!-- 3. SMARTPHONE GIOCATORE -->
+              <button id="btn-role-player" class="btn-push glass-stage neon-cyan p-6 rounded-3xl text-left group hover:bg-cyan-500/10 cursor-pointer flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between mb-3">
+                    <span class="text-4xl">📱</span>
+                    <span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-cyan-400 text-slate-950 uppercase">3. Concorrente</span>
+                  </div>
+                  <h2 class="text-xl sm:text-2xl font-black text-white group-hover:text-cyan-300 transition">ENTRA COME GIOCATORE</h2>
+                  <p class="text-slate-300 text-xs sm:text-sm mt-2">Inserisci il codice stanza, scegli nome e avatar e usa il telefono come pulsantiera e tastierino.</p>
+                </div>
+                <div class="mt-4 text-xs font-extrabold text-cyan-300 uppercase">Gioca ora →</div>
+              </button>
+            </div>
+
+            <div class="pt-1">
+              <button id="btn-demo-local" class="btn-push inline-flex items-center gap-2.5 px-6 py-3.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/25 text-white font-bold text-sm sm:text-base cursor-pointer">
+                <span>🎮</span> PROVA SUBITO IN DEMO LOCALE (TV + PRESENTATORE + GIOCATORI)
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5 pt-2">
+              ${GAMES_META.map(g => `
+                <div class="glass-stage rounded-2xl p-3 text-center border border-white/10">
+                  <div class="text-2xl mb-1">${g.icon}</div>
+                  <div class="text-xs font-extrabold text-white leading-tight">${g.title}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function bindLanding() {
+      document.getElementById('btn-role-tv')?.addEventListener('click', startTvHost);
+      document.getElementById('btn-role-presenter')?.addEventListener('click', () => {
+        sfx.init();
+        state.joinRole = 'presenter';
+        state.peerStatus = 'idle';
+        state.peerErrorMsg = '';
+        state.view = 'join';
+        render();
+      });
+      document.getElementById('btn-role-player')?.addEventListener('click', () => {
+        sfx.init();
+        state.joinRole = 'player';
+        state.peerStatus = 'idle';
+        state.peerErrorMsg = '';
+        state.view = 'join';
+        render();
+      });
+      document.getElementById('btn-demo-local')?.addEventListener('click', startDemoMode);
+    }
+
+    // --- JOIN (Scelta ruolo Presentatore o Giocatore) ---
+    function renderJoin() {
+      const isPres = state.joinRole === 'presenter';
+      return `
+        <div class="flex-1 flex flex-col items-center justify-center p-4">
+          <div class="glass-stage ${isPres ? 'neon-purple' : 'neon-cyan'} w-full max-w-md rounded-3xl p-6 sm:p-8 space-y-5 animate-pop">
+            <div class="flex items-center justify-between">
+              <button id="btn-join-back" class="text-slate-400 hover:text-white text-sm font-bold cursor-pointer">← Indietro</button>
+              <span class="text-xs font-extrabold uppercase tracking-wider ${isPres ? 'text-purple-400' : 'text-cyan-400'}">Connessione P2P</span>
+            </div>
+
+            <!-- Switch Ruolo -->
+            <div class="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-slate-950/90 border border-white/10">
+              <button id="tab-join-player" class="py-2.5 rounded-xl text-xs font-black uppercase transition cursor-pointer ${!isPres ? 'bg-cyan-400 text-slate-950 shadow' : 'text-slate-400 hover:text-white'}">
+                📱 Giocatore
+              </button>
+              <button id="tab-join-presenter" class="py-2.5 rounded-xl text-xs font-black uppercase transition cursor-pointer ${isPres ? 'bg-purple-400 text-slate-950 shadow' : 'text-slate-400 hover:text-white'}">
+                🎙️ Presentatore
+              </button>
+            </div>
+
+            <div class="text-center">
+              <h1 class="text-2xl sm:text-3xl font-black gold-text uppercase">
+                ${isPres ? 'CONSOLE PRESENTATORE' : 'ENTRA COME CONCORRENTE'}
+              </h1>
+              <p class="text-slate-300 text-xs sm:text-sm mt-1">
+                ${isPres ? 'Gestisci giochi, lettere e soluzioni dal tuo telefono' : 'Inserisci il codice mostrato sulla TV'}
+              </p>
+            </div>
+
+            ${state.peerStatus === 'error' ? `
+              <div class="p-3.5 rounded-2xl bg-rose-500/20 border border-rose-400 text-rose-200 text-xs font-semibold text-center">
+                ⚠️ ${state.peerErrorMsg}
+              </div>
+            ` : ''}
+
+            <div class="space-y-4">
+              <div>
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-300 mb-1.5">Codice Stanza TV (4 Lettere)</label>
+                <input id="inp-code" type="text" maxlength="4" value="${state.roomCode}" placeholder="GALA"
+                  class="w-full text-center text-3xl font-black tracking-[0.35em] uppercase py-3.5 px-4 rounded-2xl bg-slate-950/90 border-2 border-amber-400/60 text-amber-300 focus:outline-none focus:border-amber-400" />
+              </div>
+
+              ${!isPres ? `
+                <div>
+                  <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-300 mb-1.5">Il tuo Nome</label>
+                  <input id="inp-name" type="text" maxlength="14" value="${state.playerName}" placeholder="Scrivi il tuo nome..."
+                    class="w-full text-lg font-bold py-3.5 px-4 rounded-2xl bg-slate-950/90 border-2 border-white/15 text-white focus:outline-none focus:border-cyan-400" />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-300 mb-1.5">Avatar</label>
+                  <div class="grid grid-cols-8 gap-1.5 bg-slate-950/70 p-2.5 rounded-2xl border border-white/10">
+                    ${AVATARS.map(av => `
+                      <button type="button" data-av="${av}" class="av-choice text-2xl p-1.5 rounded-xl transition cursor-pointer ${state.playerAvatar === av ? 'bg-amber-400 scale-110 shadow-lg' : 'hover:bg-white/10'}">
+                        ${av}
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : `
+                <div class="p-4 rounded-2xl bg-purple-500/15 border border-purple-400/40 text-xs text-purple-200 space-y-1">
+                  <div class="font-extrabold">🎙️ Modalità Regia Privata</div>
+                  <div>Vedrai le risposte esatte e le parole nascoste solo sul tuo smartphone per condurre la serata senza spoiler in TV!</div>
+                </div>
+              `}
+
+              <button id="btn-join-go" ${state.peerStatus === 'connecting' ? 'disabled' : ''}
+                class="btn-push w-full py-4 rounded-2xl gold-gradient text-slate-950 font-black text-lg uppercase tracking-wide shadow-xl cursor-pointer disabled:opacity-60">
+                ${state.peerStatus === 'connecting' ? 'CONNESSIONE IN CORSO...' : (isPres ? 'APRI CONSOLE PRESENTATORE 🎙️' : 'COLLEGA PULSANTIERA 🚀')}
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function bindJoin() {
+      document.getElementById('btn-join-back')?.addEventListener('click', () => {
+        cleanupPeer();
+        state.view = 'landing';
+        render();
+      });
+      document.getElementById('tab-join-player')?.addEventListener('click', () => {
+        state.roomCode = document.getElementById('inp-code')?.value || state.roomCode;
+        state.joinRole = 'player';
+        render();
+      });
+      document.getElementById('tab-join-presenter')?.addEventListener('click', () => {
+        state.roomCode = document.getElementById('inp-code')?.value || state.roomCode;
+        state.joinRole = 'presenter';
+        render();
+      });
+      document.querySelectorAll('.av-choice').forEach(b => {
+        b.addEventListener('click', () => {
+          state.playerAvatar = b.getAttribute('data-av');
+          sfx.click();
+          render();
+        });
+      });
+      document.getElementById('btn-join-go')?.addEventListener('click', () => {
+        const c = document.getElementById('inp-code')?.value || '';
+        const n = document.getElementById('inp-name')?.value || '';
+        submitJoinForm(c, n, state.playerAvatar, state.joinRole);
+      });
+    }
+
+    // =========================================================================
+    // 9. SCHERMO TV PUBBLICO PULITO (Senza comandi o spoiler!)
+    // =========================================================================
+    function renderTvBroadcast(isDemo) {
+      const r = state.roomData;
+      const players = getSortedPlayers();
+      const gameMeta = GAMES_META.find(g => g.id === r?.currentGame);
+      const onlineCount = players.filter(p => p.connected !== false).length;
+
+      return `
+        <div class="flex-1 flex flex-col">
+          <header class="px-4 sm:px-8 py-3.5 bg-slate-950/90 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              ${!isDemo ? `
+                <button id="btn-tv-exit" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-extrabold uppercase cursor-pointer">
+                  ✕
+                </button>
+              ` : ''}
+              <span class="font-show font-black text-lg sm:text-2xl gold-text tracking-wide">GRAN GALÀ DEI QUIZ</span>
+              ${gameMeta ? `<span class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/10 text-xs font-extrabold text-cyan-300">${gameMeta.icon} ${gameMeta.title}</span>` : ''}
+            </div>
+
+            <div class="flex items-center gap-2.5 sm:gap-4">
+              ${r.status === 'playing' && r.currentGame !== 'triello' ? `
+                <div id="tv-timer-pill" class="px-4 py-1.5 rounded-xl bg-rose-600 border border-rose-300 font-show font-black text-lg text-white shadow-lg">
+                  ${state.timeLeft}s
+                </div>
+              ` : ''}
+
+              <div class="px-3 py-1.5 rounded-xl bg-white/5 border border-white/15 flex items-center gap-2 text-xs font-bold">
+                <span class="w-2.5 h-2.5 rounded-full ${state.presenterOnline ? 'bg-purple-400 animate-pulse' : 'bg-slate-500'}"></span>
+                <span>${state.presenterOnline ? 'Presentatore in regia' : 'Attesa Presentatore'}</span>
+              </div>
+
+              <div class="px-3 py-1.5 rounded-xl bg-white/5 border border-white/15 flex items-center gap-2 text-xs font-bold">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                <span>${onlineCount} Giocatori</span>
+              </div>
+
+              <div class="px-3.5 py-1.5 rounded-xl bg-amber-400/15 border border-amber-400/50 font-show font-black text-amber-300 text-base tracking-widest">
+                ${state.roomCode}
+              </div>
+
+              <button id="btn-audio-toggle" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-sm cursor-pointer" title="Audio">
+                ${sfx.muted ? '🔇' : '🔊'}
+              </button>
+            </div>
+          </header>
+
+          <main class="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto flex flex-col justify-center">
+            ${r.status === 'lobby' ? renderTvLobbyClean(players, isDemo) : ''}
+            ${r.status === 'leaderboard' ? renderTvLeaderboardClean(players) : ''}
+            ${r.status === 'playing' ? renderTvGameClean(r, players) : ''}
+          </main>
+        </div>
+      `;
+    }
+
+    function renderTvLobbyClean(players, isDemo) {
+      const baseUrl = window.location.href.split('?')[0];
+      const joinUrl = `${baseUrl}?room=${state.roomCode}`;
+      const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(joinUrl)}`;
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center animate-pop">
+          <div class="lg:col-span-5 glass-stage neon-gold rounded-3xl p-6 sm:p-8 text-center space-y-4">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-400/20 text-amber-300 text-xs font-extrabold uppercase">
+              ${isDemo ? 'Modalità Demo Locale' : (state.peerStatus === 'ready' ? '🟢 Stanza Aperta' : '⏳ Connessione...')}
+            </div>
+
+            <h2 class="text-xl font-black text-white">CODICE STANZA</h2>
+            <div class="py-4 px-6 rounded-2xl bg-slate-950 border-2 border-amber-400 font-show text-5xl sm:text-6xl font-black tracking-[0.25em] text-amber-300">
+              ${state.roomCode}
+            </div>
+
+            ${!isDemo ? `
+              ${state.peerStatus === 'error' ? `
+                <div class="p-3.5 rounded-2xl bg-amber-500/15 border border-amber-400/50 text-xs text-amber-200 text-left space-y-1">
+                  <div class="font-bold">⚠️ ${state.peerErrorMsg}</div>
+                  <div>Carica il file HTML su un link HTTPS gratuito (es. Tiiny.host o Netlify Drop) per collegare gli smartphone.</div>
+                </div>
+              ` : `
+                <div class="bg-white p-3 rounded-2xl inline-block mx-auto shadow-lg">
+                  <img src="${qrApiUrl}" alt="QR Code Stanza ${state.roomCode}" class="w-44 h-44 block" onerror="this.style.display='none'" />
+                </div>
+                <p class="text-xs sm:text-sm text-slate-300">
+                  Inquadra il QR Code con lo smartphone: il <strong>Presentatore</strong> entra in regia, gli <strong>Amici</strong> entrano come giocatori!
+                </p>
+                <button id="btn-copy-invite" class="btn-push w-full py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-extrabold text-cyan-300 uppercase cursor-pointer">
+                  📋 Copia Link Invito
+                </button>
+              `}
+            ` : `
+              <div class="p-4 rounded-2xl bg-purple-500/15 border border-purple-400/40 text-sm text-purple-200">
+                Passa alla scheda <strong>🎙️ Presentatore</strong> nella barra in alto per avviare un gioco e vederlo apparire qui!
+              </div>
+            `}
+          </div>
+
+          <div class="lg:col-span-7 space-y-6">
+            <div class="glass-stage rounded-3xl p-6 sm:p-8">
+              <div class="flex items-center justify-between mb-5">
+                <h3 class="text-xl sm:text-2xl font-black text-white uppercase">Concorrenti in Studio (${players.length})</h3>
+                <span class="px-3 py-1 rounded-full text-xs font-extrabold ${state.presenterOnline ? 'bg-purple-500/25 text-purple-200 border border-purple-400' : 'bg-white/10 text-slate-400'}">
+                  ${state.presenterOnline ? '🎙️ Presentatore Pronto' : '⏳ In attesa del Presentatore'}
+                </span>
+              </div>
+
+              ${players.length === 0 ? `
+                <div class="py-12 text-center text-slate-400 border-2 border-dashed border-white/10 rounded-2xl">
+                  <div class="text-5xl mb-3 animate-bounce">📱</div>
+                  <p class="font-bold text-lg">In attesa che i concorrenti si colleghino...</p>
+                </div>
+              ` : `
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+                  ${players.map(p => `
+                    <div class="flex items-center gap-3 p-3.5 rounded-2xl bg-white/10 border ${p.connected === false ? 'border-rose-500/50 opacity-55' : 'border-emerald-400/40'} animate-pop">
+                      <span class="text-3xl sm:text-4xl">${p.avatar}</span>
+                      <div class="min-w-0 flex-1">
+                        <div class="font-extrabold text-white text-base truncate">${p.name}</div>
+                        <div class="text-xs text-amber-300 font-bold">${p.score || 0} pt</div>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+
+            <div class="glass-stage rounded-3xl p-6">
+              <div class="text-xs font-extrabold uppercase tracking-wider text-amber-300 mb-3">I 6 Giochi della Serata</div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                ${GAMES_META.map(g => `
+                  <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10 flex items-center gap-3">
+                    <span class="text-2xl">${g.icon}</span>
+                    <div class="min-w-0">
+                      <div class="font-extrabold text-sm text-white truncate">${g.title}</div>
+                      <div class="text-[11px] text-slate-400 truncate">${g.tag}</div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTvLeaderboardClean(players) {
+      return `
+        <div class="max-w-3xl w-full mx-auto glass-stage neon-gold rounded-3xl p-6 sm:p-10 space-y-6 animate-pop">
+          <div class="text-center">
+            <span class="text-6xl">🏆</span>
+            <h2 class="text-3xl sm:text-5xl font-black gold-text uppercase mt-2">CLASSIFICA GENERALE</h2>
+          </div>
+
+          <div class="space-y-3">
+            ${players.map((p, i) => {
+              const medals = ['🥇', '🥈', '🥉'];
+              return `
+                <div class="flex items-center justify-between p-4 sm:p-5 rounded-2xl ${i === 0 ? 'bg-amber-400/20 border-2 border-amber-400 scale-[1.02] shadow-lg' : 'bg-white/10 border border-white/10'}">
+                  <div class="flex items-center gap-4">
+                    <span class="font-show font-black text-2xl sm:text-3xl w-10 text-center">${medals[i] || `#${i + 1}`}</span>
+                    <span class="text-3xl sm:text-4xl">${p.avatar}</span>
+                    <span class="font-extrabold text-xl sm:text-2xl text-white">${p.name}</span>
+                  </div>
+                  <div class="font-show font-black text-2xl sm:text-4xl text-amber-300">
+                    ${(p.score || 0).toLocaleString('it-IT')} <span class="text-sm">PT</span>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTvGameClean(r, players) {
+      const q = r.questionData;
+      const answeredCount = players.filter(p => p.answer !== null && p.answer !== undefined).length;
+
+      const statusBar = r.currentGame !== 'triello' ? `
+        <div class="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-sm text-slate-300">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>Risposte arrivate: <strong class="text-white">${answeredCount} / ${players.length}</strong></span>
+          </div>
+          <div class="flex gap-2">
+            ${players.map(p => `
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold ${p.answer !== null ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/40' : 'bg-white/5 text-slate-500'}">
+                ${p.avatar} ${p.name}
+              </span>
+            `).join('')}
+          </div>
+        </div>
+      ` : '';
+
+      // 1. PAROLE DIFFICILI (Solo Tabellone TV)
+      if (r.currentGame === 'parole') {
+        const badges = ['bg-rose-600', 'bg-blue-600', 'bg-amber-500 text-slate-950', 'bg-emerald-600'];
+        const letters = ['A', 'B', 'C', 'D'];
+        return `
+          <div class="glass-stage neon-gold rounded-3xl p-6 sm:p-10 animate-pop">
+            <div class="text-center space-y-3 mb-8">
+              <span class="px-3.5 py-1 rounded-full bg-amber-400/20 text-amber-300 text-xs font-extrabold uppercase">Parole Difficili • Round #${r.roundNumber}</span>
+              <h2 class="text-4xl sm:text-6xl font-black text-white uppercase tracking-wide">« ${q.word} »</h2>
+              <p class="text-slate-300 text-base sm:text-lg">Qual è il significato esatto? Scegli sullo smartphone!</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${q.options.map((opt, idx) => {
+                const rev = r.phase === 'reveal';
+                const ok = idx === q.correct;
+                const cls = rev
+                  ? (ok ? 'bg-emerald-500/30 border-4 border-emerald-400 scale-[1.02] shadow-lg' : 'bg-white/5 border-white/5 opacity-35')
+                  : 'bg-white/10 border-white/15';
+                return `
+                  <div class="p-5 rounded-2xl border flex items-center gap-4 transition-all ${cls}">
+                    <span class="w-11 h-11 rounded-xl ${badges[idx]} font-show font-black text-xl flex items-center justify-center shrink-0">${letters[idx]}</span>
+                    <span class="text-lg sm:text-xl font-bold text-white">${opt}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+            ${r.phase === 'reveal' ? `<div class="mt-6 p-4 rounded-2xl bg-amber-400/15 border border-amber-400/40 text-center text-amber-200 text-base sm:text-lg font-semibold">💡 ${q.note}</div>` : ''}
+            ${statusBar}
+          </div>
+        `;
+      }
+
+      // 2. BUFALA O VERITÀ (Solo Tabellone TV)
+      if (r.currentGame === 'bufala') {
+        return `
+          <div class="glass-stage neon-cyan rounded-3xl p-6 sm:p-10 animate-pop">
+            <div class="text-center max-w-4xl mx-auto space-y-6">
+              <span class="px-3.5 py-1 rounded-full bg-cyan-400/20 text-cyan-300 text-xs font-extrabold uppercase">Bufala o Verità • Round #${r.roundNumber}</span>
+              <div class="p-8 sm:p-12 rounded-3xl bg-slate-950/85 border border-white/15 shadow-inner">
+                <p class="text-2xl sm:text-4xl md:text-5xl font-black text-white leading-snug">"${q.statement}"</p>
+              </div>
+              ${r.phase === 'reveal' ? `
+                <div class="p-6 sm:p-8 rounded-3xl ${q.isTrue ? 'bg-emerald-500/25 border-2 border-emerald-400' : 'bg-rose-500/25 border-2 border-rose-400'} animate-pop space-y-2">
+                  <div class="font-show text-3xl sm:text-5xl font-black ${q.isTrue ? 'text-emerald-300' : 'text-rose-300'}">
+                    ${q.isTrue ? '✅ È TUTTO VERO!' : '❌ È UNA BUFALA!'}
+                  </div>
+                  <p class="text-white text-lg sm:text-xl">${q.explanation}</p>
+                </div>
+              ` : `<p class="text-slate-300 text-xl font-semibold">Vota VERITÀ o BUFALA sul tuo smartphone!</p>`}
+            </div>
+            ${statusBar}
+          </div>
+        `;
+      }
+
+      // 3. LA CATENA (Tabellone TV pulito, zero spoiler o bottoni)
+      if (r.currentGame === 'catena') {
+        const words = q.words;
+        const rev = r.revealedCount || 1;
+        const lmap = r.revealedLetters || {};
+        return `
+          <div class="glass-stage neon-gold rounded-3xl p-6 sm:p-10 animate-pop">
+            <div class="text-center mb-6">
+              <span class="px-3.5 py-1 rounded-full bg-emerald-400/20 text-emerald-300 text-xs font-extrabold uppercase">La Catena • ${q.theme}</span>
+              <h2 class="text-2xl sm:text-4xl font-black text-white mt-2">INDOVINA GLI ANELLI MANCANTI</h2>
+              <div class="text-sm font-bold text-amber-300 mt-1">Valore anello attuale: ${r.catenaRingValue || 500} PT</div>
+            </div>
+
+            ${r.phase === 'buzzed' ? `
+              <div class="mb-6 p-5 rounded-2xl bg-rose-600/35 border-2 border-rose-400 text-center space-y-2 animate-pop">
+                <div class="text-2xl sm:text-4xl font-black text-white">
+                  🚨 SI È PRENOTATO: <span class="text-amber-300 underline">${r.buzzedPlayerName}</span>!
+                </div>
+                ${state.players[r.buzzedPlayerId]?.answer && state.players[r.buzzedPlayerId]?.answer !== '__BUZZ__' ? `
+                  <div class="inline-block px-5 py-2 rounded-xl bg-black/50 font-show font-black text-2xl text-cyan-300">
+                    "${state.players[r.buzzedPlayerId].answer}"
+                  </div>
+                ` : `<div class="text-sm text-rose-100 font-semibold">Pronuncia la parola ad alta voce!</div>`}
+              </div>
+            ` : ''}
+
+            <div class="max-w-xl mx-auto space-y-2.5">
+              ${words.map((w, idx) => {
+                const isFirst = idx === 0;
+                const isLast = idx === words.length - 1;
+                const shown = isFirst || isLast || idx < rev || r.phase === 'reveal';
+                const isTarget = !shown && idx === rev;
+                const charsShown = lmap[idx] || 1;
+                const masked = w.slice(0, charsShown) + ' ' + '_ '.repeat(Math.max(0, w.length - charsShown));
+                return `
+                  <div class="p-3.5 sm:p-4 rounded-2xl text-center font-show font-black text-2xl sm:text-3xl tracking-widest uppercase transition-all
+                    ${shown ? 'bg-gradient-to-r from-emerald-600/40 to-teal-600/40 border-2 border-emerald-400 text-white shadow' :
+                      isTarget ? 'bg-amber-400/20 border-2 border-amber-400 text-amber-300 scale-[1.02]' :
+                      'bg-slate-950/75 border border-white/10 text-slate-500'}">
+                    ${shown ? w : masked}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+            ${statusBar}
+          </div>
+        `;
+      }
+
+      // 4. OK, IL PREZZO È GIUSTO! (Solo Tabellone TV)
+      if (r.currentGame === 'prezzo') {
+        return `
+          <div class="glass-stage neon-gold rounded-3xl p-6 sm:p-10 animate-pop">
+            <div class="text-center max-w-3xl mx-auto space-y-5">
+              <span class="px-3.5 py-1 rounded-full bg-pink-500/20 text-pink-300 text-xs font-extrabold uppercase">Ok, Il Prezzo è Giusto! • ${q.cat}</span>
+              <div class="py-1">${q.svg}</div>
+              <h2 class="text-2xl sm:text-4xl font-black text-white">${q.item}</h2>
+              <p class="text-slate-300 text-base sm:text-lg">${q.desc}</p>
+
+              ${r.phase === 'reveal' ? `
+                <div class="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-pink-600/30 to-amber-500/30 border-2 border-amber-400 space-y-4 animate-pop">
+                  <div class="text-sm font-extrabold uppercase text-amber-200">Prezzo Reale</div>
+                  <div class="font-show text-5xl sm:text-7xl font-black text-amber-300">€ ${q.price.toLocaleString('it-IT')}</div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 text-left">
+                    ${players.map(p => {
+                      const bid = p.answer;
+                      const ok = typeof bid === 'number' && bid > 0 && bid <= q.price;
+                      return `
+                        <div class="px-4 py-3 rounded-xl flex justify-between items-center ${ok ? 'bg-emerald-500/25 border border-emerald-400' : 'bg-rose-500/20 border border-rose-400/50'}">
+                          <span class="font-bold text-white text-base">${p.avatar} ${p.name}</span>
+                          <span class="font-show font-black text-lg ${ok ? 'text-emerald-300' : 'text-rose-300'}">
+                            ${bid ? `€ ${bid.toLocaleString('it-IT')} ${bid > q.price ? '(SBALLATO!)' : ''}` : '—'}
+                          </span>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              ` : `
+                <div class="p-4 rounded-2xl bg-white/5 border border-white/10 text-amber-300 text-lg font-bold">
+                  Fai la tua offerta in Euro dal tastierino senza superare il prezzo reale!
+                </div>
+              `}
+            </div>
+            ${statusBar}
+          </div>
+        `;
+      }
+
+      // 5. INDOVINA L'ANNO (Solo Tabellone TV)
+      if (r.currentGame === 'anno') {
+        return `
+          <div class="glass-stage neon-cyan rounded-3xl p-6 sm:p-10 animate-pop">
+            <div class="text-center max-w-3xl mx-auto space-y-5">
+              <span class="px-3.5 py-1 rounded-full bg-violet-500/25 text-violet-300 text-xs font-extrabold uppercase">Indovina l’Anno • ${q.cat}</span>
+              <div class="text-6xl">⏳</div>
+              <h2 class="text-2xl sm:text-5xl font-black text-white leading-tight">${q.prompt}</h2>
+              <p class="text-slate-300 text-base sm:text-lg">${q.hint}</p>
+
+              ${r.phase === 'reveal' ? `
+                <div class="p-6 sm:p-8 rounded-3xl bg-violet-600/25 border-2 border-violet-400 space-y-4 animate-pop">
+                  <div class="text-sm font-extrabold uppercase text-violet-200">Anno Esatto</div>
+                  <div class="font-show text-6xl sm:text-7xl font-black text-amber-300">${q.year}</div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 text-left">
+                    ${players.map(p => {
+                      const yr = p.answer;
+                      const diff = typeof yr === 'number' ? Math.abs(yr - q.year) : null;
+                      return `
+                        <div class="px-4 py-3 rounded-xl bg-white/10 flex justify-between items-center">
+                          <span class="font-bold text-white text-base">${p.avatar} ${p.name}</span>
+                          <span class="font-show font-black text-lg text-cyan-300">
+                            ${yr ? `${yr} <span class="text-xs text-slate-300">(${diff === 0 ? 'ESATTO!' : `scarto ${diff}`})</span>` : '—'}
+                          </span>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              ` : `
+                <div class="p-4 rounded-2xl bg-white/5 border border-white/10 text-cyan-300 text-lg font-bold">
+                  Imposta lo slider dell'anno sul tuo telefono e conferma!
+                </div>
+              `}
+            </div>
+            ${statusBar}
+          </div>
+        `;
+      }
+
+      // 6. IL TRIELLO (Solo Tabellone TV)
+      if (r.currentGame === 'triello') {
+        const turnPlayer = state.players[r.trielloTurnPlayerId];
+        const board = r.trielloBoard || [];
+        const cell = r.trielloSelectedCat !== null ? board[r.trielloSelectedCat] : null;
+        const letters = ['A', 'B', 'C', 'D'];
+
+        return `
+          <div class="glass-stage neon-gold rounded-3xl p-6 sm:p-10 animate-pop space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span class="px-3.5 py-1 rounded-full bg-amber-400/20 text-amber-300 text-xs font-extrabold uppercase">Il Triello</span>
+                <h2 class="text-2xl sm:text-4xl font-black text-white mt-1">
+                  Turno di: <span class="text-amber-300">${turnPlayer ? `${turnPlayer.avatar} ${turnPlayer.name}` : 'Concorrente'}</span>
+                </h2>
+              </div>
+            </div>
+
+            ${r.phase === 'triello_pick' ? `
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                ${board.map(c => `
+                  <div class="p-6 rounded-2xl border-2 text-left transition-all ${c.used
+                    ? 'bg-slate-950/50 border-white/5 opacity-35'
+                    : 'bg-gradient-to-br from-indigo-900/90 to-slate-900 border-amber-400/60 shadow-lg'}">
+                    <div class="flex items-center justify-between mb-2">
+                      <span class="text-4xl">${c.icon}</span>
+                      <span class="text-xs font-black uppercase px-2.5 py-1 rounded-full bg-amber-400/20 text-amber-300">${c.used ? 'GIOCATA' : '??? €'}</span>
+                    </div>
+                    <div class="font-show font-black text-2xl text-white">${c.category}</div>
+                  </div>
+                `).join('')}
+              </div>
+              <p class="text-center text-amber-300 font-bold text-lg animate-pulse">
+                ${turnPlayer?.name} sta scegliendo una categoria dal suo telefono...
+              </p>
+            ` : ''}
+
+            ${r.phase === 'triello_value' && cell ? `
+              <div class="py-12 text-center space-y-4 animate-pop">
+                <div class="text-2xl font-extrabold text-cyan-300 uppercase">Materia: ${cell.icon} ${cell.category}</div>
+                <div class="inline-block px-12 py-8 rounded-3xl gold-gradient text-slate-950 font-show font-black text-5xl sm:text-7xl shadow-2xl">
+                  ${cell.prize === 'RADDOPPIA' ? '🔥 RADDOPPIA!' : `${Number(cell.prize).toLocaleString('it-IT')} €`}
+                </div>
+              </div>
+            ` : ''}
+
+            ${r.phase === 'triello_question' && cell ? `
+              <div class="space-y-6 animate-pop">
+                <div class="p-6 sm:p-8 rounded-2xl bg-slate-950/85 border-2 border-amber-400/50 text-center">
+                  <div class="text-xs font-extrabold uppercase text-amber-300 mb-2">
+                    ${cell.category} • In palio: ${cell.prize === 'RADDOPPIA' ? 'RADDOPPIA' : `${Number(cell.prize).toLocaleString('it-IT')} €`}
+                  </div>
+                  <h3 class="text-2xl sm:text-4xl font-black text-white">${cell.question.q}</h3>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  ${cell.question.options.map((opt, i) => {
+                    const disabledByWrong = r.trielloDisabledOption === i;
+                    return `
+                      <div class="p-5 rounded-2xl border flex items-center gap-4 ${disabledByWrong ? 'bg-rose-950/40 border-rose-500/40 opacity-35 line-through' : 'bg-white/10 border-white/15'}">
+                        <span class="w-10 h-10 rounded-xl bg-amber-400 text-slate-950 font-show font-black text-lg flex items-center justify-center shrink-0">${letters[i]}</span>
+                        <span class="font-bold text-white text-xl">${opt}</span>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+
+                ${r.trielloStealOpen ? `
+                  <div class="p-6 rounded-2xl bg-rose-600/35 border-2 border-rose-400 text-center animate-pop">
+                    <div class="font-show font-black text-2xl sm:text-3xl text-amber-300">
+                      🚨 RISPOSTA ERRATA! TASTO "RUBA!" ATTIVO SUGLI SMARTPHONE!
+                    </div>
+                  </div>
+                ` : `
+                  <p class="text-center text-base text-amber-300 font-bold animate-pulse">
+                    ${turnPlayer?.name} sta scegliendo la risposta...
+                  </p>
+                `}
+              </div>
+            ` : ''}
+
+            ${r.phase === 'triello_result' && r.trielloLastOutcome ? `
+              <div class="p-8 sm:p-10 rounded-3xl text-center space-y-4 animate-pop ${r.trielloLastOutcome.success ? 'bg-emerald-500/25 border-2 border-emerald-400' : 'bg-rose-500/25 border-2 border-rose-400'}">
+                <div class="text-6xl">${r.trielloLastOutcome.success ? '🎉' : '💥'}</div>
+                <h3 class="text-2xl sm:text-4xl font-black text-white">
+                  ${r.trielloLastOutcome.success
+                    ? `${r.trielloLastOutcome.playerName} INDOVINA (+${r.trielloLastOutcome.gain.toLocaleString('it-IT')} PT)!`
+                    : `NESSUNO HA INDOVINATO!`}
+                </h3>
+                <p class="text-xl text-amber-200 font-bold">Risposta corretta: ${r.trielloLastOutcome.correctOpt}</p>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      return '';
+    }
+
+    // =========================================================================
+    // 10. CONSOLE DEL PRESENTATORE (Sul tuo Smartphone - Regia Privata)
+    // =========================================================================
+    function renderPresenterConsole(isDemo) {
+      const r = state.roomData;
+      const players = getSortedPlayers();
+      if (!r) {
+        return `<div class="flex-1 flex items-center justify-center text-slate-400">Connessione regia in corso...</div>`;
+      }
+      const q = r.questionData;
+      const answeredCount = players.filter(p => p.answer !== null && p.answer !== undefined).length;
+
+      return `
+        <div class="flex-1 flex flex-col min-h-screen bg-slate-950">
+          <!-- Header Regia -->
+          <header class="px-4 py-3 bg-purple-950/90 border-b border-purple-400/40 flex items-center justify-between sticky top-0 z-20 backdrop-blur-md">
+            <div class="flex items-center gap-2">
+              ${!isDemo ? `
+                <button id="btn-pres-exit" class="px-2.5 py-1.5 rounded-lg bg-white/10 text-xs font-bold">✕</button>
+              ` : ''}
+              <span class="text-xl">🎙️</span>
+              <div>
+                <div class="font-show font-black text-xs sm:text-sm text-purple-200 uppercase leading-none">Regia Presentatore</div>
+                <div class="text-[11px] text-amber-300 font-bold mt-0.5">Stanza ${state.roomCode} • ${players.length} giocatori</div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <button data-regia="SHOW_LEADERBOARD" class="btn-push px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-black uppercase cursor-pointer">
+                🏆 Classifica
+              </button>
+              <button data-regia="BACK_LOBBY" class="btn-push px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black uppercase cursor-pointer">
+                🎮 Giochi
+              </button>
+            </div>
+          </header>
+
+          <main class="flex-1 p-4 max-w-xl w-full mx-auto space-y-4 pb-10">
+
+            <!-- SE IN LOBBY O CLASSIFICA: SCEGLI IL PROSSIMO GIOCO -->
+            ${r.status === 'lobby' || r.status === 'leaderboard' ? `
+              <div class="glass-stage neon-purple rounded-3xl p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                  <h2 class="text-base font-black text-purple-200 uppercase">Avvia un Gioco in TV</h2>
+                  ${r.status === 'leaderboard' ? `
+                    <button data-regia="CONFETTI" class="px-3 py-1 rounded-xl bg-amber-400/20 border border-amber-400 text-amber-300 text-xs font-black cursor-pointer">
+                      🎊 Coriandoli
+                    </button>
+                  ` : ''}
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  ${GAMES_META.map(g => `
+                    <button data-pres-game="${g.id}" class="btn-push p-3.5 rounded-2xl bg-gradient-to-r ${g.grad} text-left shadow flex items-center gap-3 cursor-pointer">
+                      <span class="text-2xl">${g.icon}</span>
+                      <div class="min-w-0">
+                        <div class="font-show font-black text-sm text-white truncate">${g.title}</div>
+                        <div class="text-[11px] text-white/85 truncate">${g.sub}</div>
+                      </div>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+
+            <!-- SE UN GIOCO È IN CORSO: SCHEDA PRIVATA PRESENTATORE + COMANDI -->
+            ${r.status === 'playing' ? `
+              <div class="glass-stage neon-gold rounded-3xl p-5 space-y-4">
+                <div class="flex items-center justify-between text-xs font-extrabold uppercase">
+                  <span class="text-amber-300">Round #${r.roundNumber} • ${GAMES_META.find(g => g.id === r.currentGame)?.title}</span>
+                  ${r.currentGame !== 'triello' ? `<span class="text-cyan-300">Risposte: ${answeredCount}/${players.length}</span>` : ''}
+                </div>
+
+                <!-- 1. PAROLE DIFFICILI REGIA -->
+                ${r.currentGame === 'parole' ? `
+                  <div class="p-4 rounded-2xl bg-slate-950/90 border border-purple-400/40 space-y-2">
+                    <div class="text-[11px] font-black uppercase text-purple-300">🔒 Scheda Privata Presentatore:</div>
+                    <div class="text-xl font-black text-white">« ${q.word} »</div>
+                    <div class="p-3 rounded-xl bg-emerald-500/20 border border-emerald-400 text-emerald-200 text-sm font-bold">
+                      ✅ Risposta esatta: ${q.options[q.correct]}
+                    </div>
+                    <div class="text-xs text-slate-400">${q.note}</div>
+                  </div>
+                ` : ''}
+
+                <!-- 2. BUFALA O VERITÀ REGIA -->
+                ${r.currentGame === 'bufala' ? `
+                  <div class="p-4 rounded-2xl bg-slate-950/90 border border-purple-400/40 space-y-2">
+                    <div class="text-[11px] font-black uppercase text-purple-300">🔒 Scheda Privata Presentatore:</div>
+                    <div class="text-sm font-bold text-white">"${q.statement}"</div>
+                    <div class="p-3 rounded-xl ${q.isTrue ? 'bg-emerald-500/20 border border-emerald-400 text-emerald-200' : 'bg-rose-500/20 border border-rose-400 text-rose-200'} text-sm font-black">
+                      ${q.isTrue ? '✅ È VERO!' : '❌ È UNA BUFALA!'}
+                    </div>
+                    <div class="text-xs text-slate-300">${q.explanation}</div>
+                  </div>
+                ` : ''}
+
+                <!-- 3. LA CATENA REGIA (Vedi tutte le parole segrete + Aggiungi lettera + Giudica!) -->
+                ${r.currentGame === 'catena' ? `
+                  <div class="p-4 rounded-2xl bg-slate-950/90 border border-purple-400/40 space-y-3">
+                    <div class="flex items-center justify-between">
+                      <span class="text-[11px] font-black uppercase text-purple-300">🔒 Catena Completa (Solo tu vedi tutto):</span>
+                      <span class="text-xs font-bold text-amber-300">Valore: ${r.catenaRingValue || 500} PT</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5">
+                      ${q.words.map((w, idx) => {
+                        const isTarget = idx === (r.revealedCount || 1) && r.phase !== 'reveal';
+                        const isDone = idx === 0 || idx === q.words.length - 1 || idx < (r.revealedCount || 1) || r.phase === 'reveal';
+                        return `
+                          <div class="px-3 py-2 rounded-xl text-xs font-show font-black flex items-center justify-between
+                            ${isTarget ? 'bg-amber-400 text-slate-950 ring-2 ring-white' : isDone ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-white/10 text-slate-300'}">
+                            <span>${idx + 1}. ${w}</span>
+                            <span>${isTarget ? '👈 ATTIVA' : isDone ? '✓' : '🔒'}</span>
+                          </div>
+                        `;
+                      }).join('')}
+                    </div>
+
+                    ${r.phase === 'buzzed' ? `
+                      <div class="p-4 rounded-2xl bg-rose-600/30 border-2 border-rose-400 space-y-3 animate-pop">
+                        <div class="text-center font-black text-white text-base">
+                          🚨 PRENOTATO: <span class="text-amber-300">${r.buzzedPlayerName}</span>
+                          ${state.players[r.buzzedPlayerId]?.answer && state.players[r.buzzedPlayerId]?.answer !== '__BUZZ__'
+                            ? `<div class="text-cyan-300 text-lg mt-1">Ha scritto: "${state.players[r.buzzedPlayerId].answer}"</div>` : ''}
+                        </div>
+                        <div class="grid grid-cols-1 gap-2">
+                          <button data-cat-judge="ok" class="btn-push py-3 rounded-xl bg-emerald-500 text-slate-950 font-black text-sm uppercase cursor-pointer">
+                            ✅ ESATTO! (+${r.catenaRingValue || 500} PT)
+                          </button>
+                          <button data-cat-judge="full" class="btn-push py-3 rounded-xl gold-gradient text-slate-950 font-black text-sm uppercase cursor-pointer">
+                            👑 CATENA COMPLETA! (+1500 PT)
+                          </button>
+                          <button data-cat-judge="no" class="btn-push py-3 rounded-xl bg-rose-600 text-white font-black text-sm uppercase cursor-pointer">
+                            ❌ SBAGLIATO (-250 PT & Sblocca Buzzer)
+                          </button>
+                        </div>
+                      </div>
+                    ` : r.phase !== 'reveal' ? `
+                      <button data-regia="CATENA_LETTER" class="btn-push w-full py-4 rounded-2xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-show font-black text-base uppercase shadow-lg cursor-pointer">
+                        🔤 AGGIUNGI 1 LETTERA IN TV (-100 PT)
+                      </button>
+                    ` : ''}
+                  </div>
+                ` : ''}
+
+                <!-- 4. OK IL PREZZO È GIUSTO REGIA -->
+                ${r.currentGame === 'prezzo' ? `
+                  <div class="p-4 rounded-2xl bg-slate-950/90 border border-purple-400/40 space-y-2">
+                    <div class="text-[11px] font-black uppercase text-purple-300">🔒 Prezzo Segreto (Solo Presentatore):</div>
+                    <div class="text-sm font-bold text-white">${q.item}</div>
+                    <div class="p-3 rounded-xl bg-amber-400/20 border border-amber-400 text-amber-300 font-show font-black text-2xl text-center">
+                      € ${q.price.toLocaleString('it-IT')}
+                    </div>
+                  </div>
+                ` : ''}
+
+                <!-- 5. INDOVINA L'ANNO REGIA -->
+                ${r.currentGame === 'anno' ? `
+                  <div class="p-4 rounded-2xl bg-slate-950/90 border border-purple-400/40 space-y-2">
+                    <div class="text-[11px] font-black uppercase text-purple-300">🔒 Anno Esatto (Solo Presentatore):</div>
+                    <div class="text-sm font-bold text-white">${q.prompt}</div>
+                    <div class="p-3 rounded-xl bg-violet-500/20 border border-violet-400 text-amber-300 font-show font-black text-3xl text-center">
+                      ${q.year}
+                    </div>
+                  </div>
+                ` : ''}
+
+                <!-- 6. IL TRIELLO REGIA -->
+                ${r.currentGame === 'triello' ? (() => {
+                  const board = r.trielloBoard || [];
+                  const cell = r.trielloSelectedCat !== null ? board[r.trielloSelectedCat] : null;
+                  const turnPlayer = state.players[r.trielloTurnPlayerId];
+                  return `
+                    <div class="p-4 rounded-2xl bg-slate-950/90 border border-purple-400/40 space-y-3">
+                      <div class="text-xs font-black uppercase text-amber-300">
+                        Turno di: ${turnPlayer ? `${turnPlayer.avatar} ${turnPlayer.name}` : '—'}
+                      </div>
+
+                      ${r.phase === 'triello_pick' ? `
+                        <div class="text-xs text-slate-300">Il giocatore può scegliere dal suo telefono, oppure tocca qui per aprire la casella:</div>
+                        <div class="grid grid-cols-2 gap-2">
+                          ${board.map(c => `
+                            <button data-pres-triello-cat="${c.index}" ${c.used ? 'disabled' : ''}
+                              class="btn-push p-2.5 rounded-xl text-left text-xs font-extrabold cursor-pointer ${c.used ? 'bg-white/5 text-slate-600' : 'bg-indigo-600 text-white border border-amber-300/50'}">
+                              <div>${c.icon} ${c.category}</div>
+                              <div class="text-amber-300 text-[10px]">${c.used ? 'Usata' : `Premio: ${c.prize}`}</div>
+                            </button>
+                          `).join('')}
+                        </div>
+                      ` : ''}
+
+                      ${r.phase === 'triello_value' && cell ? `
+                        <div class="text-center space-y-3">
+                          <div class="text-sm text-white font-bold">Premio svelato: <span class="text-amber-300">${cell.prize}</span></div>
+                          <button data-regia="TRIELLO_SHOW_Q" class="btn-push w-full py-3.5 rounded-xl gold-gradient text-slate-950 font-black uppercase text-sm cursor-pointer">
+                            Mostra Domanda in TV ➔
+                          </button>
+                        </div>
+                      ` : ''}
+
+                      ${r.phase === 'triello_question' && cell ? `
+                        <div class="space-y-2">
+                          <div class="text-xs text-white font-bold">${cell.question.q}</div>
+                          <div class="p-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400 text-emerald-200 text-xs font-bold">
+                            ✅ Corretta: ${cell.question.options[cell.question.correct]}
+                          </div>
+                          ${r.trielloStealOpen ? `
+                            <button data-regia="TRIELLO_SKIP_STEAL" class="btn-push w-full py-3 rounded-xl bg-rose-600 text-white font-black text-xs uppercase cursor-pointer">
+                              Nessuno Ruba • Chiudi Domanda
+                            </button>
+                          ` : ''}
+                        </div>
+                      ` : ''}
+
+                      ${r.phase === 'triello_result' ? `
+                        <button data-regia="TRIELLO_NEXT" class="btn-push w-full py-3.5 rounded-xl gold-gradient text-slate-950 font-black text-sm uppercase cursor-pointer">
+                          ${r.trielloNextTurn ? 'Passa al Turno Successivo ➔' : 'Vai alla Classifica Finale 🏆'}
+                        </button>
+                      ` : ''}
+                    </div>
+                  `;
+                })() : ''}
+
+                <!-- PULSANTI PRINCIPALI REGIA (Svela Risposta / Prossima Domanda) -->
+                ${r.currentGame !== 'triello' ? `
+                  <div class="grid grid-cols-1 gap-2.5 pt-1">
+                    ${r.phase !== 'reveal' ? `
+                      <button data-regia="REVEAL_ROUND" class="btn-push w-full py-4 rounded-2xl gold-gradient text-slate-950 font-show font-black text-base uppercase shadow-xl cursor-pointer">
+                        ✨ SVELA RISPOSTA E ASSEGNA PUNTI
+                      </button>
+                    ` : ''}
+                    <button data-pres-game="${r.currentGame}" class="btn-push w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-show font-black text-sm uppercase cursor-pointer">
+                      Prossima Domanda (${GAMES_META.find(g => g.id === r.currentGame)?.title}) ➔
+                    </button>
+                  </div>
+                ` : ''}
+              </div>
+            ` : ''}
+
+            <!-- GESTIONE PUNTEGGI GIOCATORI (Bonus / Malus rapidi dal Presentatore) -->
+            <div class="glass-stage rounded-3xl p-5 space-y-3">
+              <div class="text-xs font-black uppercase tracking-wider text-slate-300">
+                Punteggi & Bonus Manuali (${players.length})
+              </div>
+              ${players.length === 0 ? `
+                <div class="text-xs text-slate-400 text-center py-3">Nessun concorrente ancora collegato.</div>
+              ` : `
+                <div class="space-y-2">
+                  ${players.map(p => `
+                    <div class="p-3 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-2 min-w-0">
+                        <span class="text-2xl">${p.avatar}</span>
+                        <div class="min-w-0">
+                          <div class="font-bold text-sm text-white truncate">${p.name}</div>
+                          <div class="text-xs font-show font-black text-amber-300">${(p.score || 0).toLocaleString('it-IT')} PT</div>
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        <button data-adj-pid="${p.id}" data-adj-delta="-100" class="btn-push px-2.5 py-1.5 rounded-lg bg-rose-500/25 border border-rose-400/50 text-rose-200 text-xs font-black cursor-pointer">-100</button>
+                        <button data-adj-pid="${p.id}" data-adj-delta="100" class="btn-push px-2.5 py-1.5 rounded-lg bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-xs font-black cursor-pointer">+100</button>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          </main>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 11. PULSANTIERA SMARTPHONE GIOCATORE
+    // =========================================================================
+    function renderPlayerPhone(pid) {
+      const me = state.players[pid] || { name: state.playerName, avatar: state.playerAvatar, score: 0 };
+      return `
+        <div class="flex-1 flex flex-col min-h-screen bg-slate-950">
+          <header class="px-4 py-3 bg-slate-900 border-b border-white/10 flex items-center justify-between sticky top-0 z-20">
+            <div class="flex items-center gap-2.5">
+              <span class="text-2xl">${me.avatar}</span>
+              <div>
+                <div class="font-extrabold text-sm text-white leading-none flex items-center gap-1.5">
+                  <span>${me.name}</span>
+                  <span class="w-2 h-2 rounded-full ${state.peerStatus === 'ready' ? 'bg-emerald-400' : 'bg-amber-400 animate-ping'}"></span>
+                </div>
+                <div class="text-[11px] text-slate-400 mt-0.5">Stanza <strong class="text-amber-300">${state.roomCode}</strong></div>
+              </div>
+            </div>
+            <div class="px-3.5 py-1.5 rounded-xl bg-amber-400/20 border border-amber-400/50 font-show font-black text-amber-300 text-base">
+              ${(me.score || 0).toLocaleString('it-IT')} PT
+            </div>
+          </header>
+
+          <main class="flex-1 p-4 flex flex-col justify-center max-w-md w-full mx-auto">
+            ${renderPlayerControls(pid)}
+          </main>
+        </div>
+      `;
+    }
+
+    function renderPlayerControls(pid) {
+      const r = state.roomData;
+      const me = state.players[pid];
+      if (!r || !me) {
+        return `<div class="text-center text-slate-400 py-6">Sincronizzazione con lo schermo TV...</div>`;
+      }
+
+      if (r.status === 'lobby' || r.status === 'leaderboard') {
+        return `
+          <div class="text-center space-y-3 py-6">
+            <div class="text-5xl animate-bounce">📺</div>
+            <h3 class="text-xl font-black text-white">Guarda la TV e ascolta il Presentatore!</h3>
+            <p class="text-sm text-slate-300">Appena inizia il prossimo gioco, qui comparirà la tua pulsantiera pronta all'uso.</p>
+          </div>
+        `;
+      }
+
+      const q = r.questionData;
+
+      // 1. PAROLE DIFFICILI
+      if (r.currentGame === 'parole') {
+        if (r.phase === 'reveal') {
+          const ok = me.answer === q.correct;
+          return `
+            <div class="text-center p-6 rounded-2xl ${ok ? 'bg-emerald-500/25 border-2 border-emerald-400' : 'bg-rose-500/25 border-2 border-rose-400'}">
+              <div class="text-4xl mb-1">${ok ? '🎉' : '😅'}</div>
+              <div class="font-black text-xl text-white">${ok ? 'RISPOSTA ESATTA!' : 'Peccato!'}</div>
+            </div>
+          `;
+        }
+        const styles = [
+          'from-rose-500 to-rose-700 border-rose-300',
+          'from-blue-500 to-blue-700 border-blue-300',
+          'from-amber-400 to-amber-600 border-amber-200 text-slate-950',
+          'from-emerald-500 to-emerald-700 border-emerald-300'
+        ];
+        const letters = ['A', 'B', 'C', 'D'];
+        return `
+          <div class="space-y-3">
+            <div class="text-center text-xs font-extrabold uppercase text-amber-300">
+              ${me.answer !== null ? '✅ Risposta registrata!' : `Significato di "${q.word}":`}
+            </div>
+            <div class="grid grid-cols-1 gap-2.5">
+              ${q.options.map((opt, idx) => {
+                const chosen = me.answer === idx;
+                return `
+                  <button data-opt-idx="${idx}" data-pid="${pid}"
+                    class="btn-push w-full p-4 rounded-2xl bg-gradient-to-r ${styles[idx]} border-2 text-left font-bold flex items-center gap-3 shadow-lg cursor-pointer
+                    ${me.answer !== null && !chosen ? 'opacity-40' : ''} ${chosen ? 'ring-4 ring-white scale-[1.01]' : ''}">
+                    <span class="w-8 h-8 rounded-lg bg-black/25 text-white font-show font-black flex items-center justify-center shrink-0">${letters[idx]}</span>
+                    <span class="text-sm sm:text-base leading-snug">${opt}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      // 2. BUFALA O VERITÀ
+      if (r.currentGame === 'bufala') {
+        if (r.phase === 'reveal') {
+          const target = q.isTrue ? 'VERO' : 'BUFALA';
+          const ok = me.answer === target;
+          return `
+            <div class="text-center p-6 rounded-2xl ${ok ? 'bg-emerald-500/25 border-2 border-emerald-400' : 'bg-rose-500/25 border-2 border-rose-400'}">
+              <div class="text-4xl mb-1">${ok ? '🧠' : '🤥'}</div>
+              <div class="font-black text-xl text-white">${ok ? 'HAI INDOVINATO!' : 'Ci sei cascato!'}</div>
+            </div>
+          `;
+        }
+        return `
+          <div class="space-y-3">
+            <div class="text-center text-xs font-extrabold uppercase text-cyan-300">
+              ${me.answer ? `Hai votato: ${me.answer}` : 'Tocca la tua risposta:'}
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <button data-bool-val="VERO" data-pid="${pid}"
+                class="btn-push py-10 rounded-3xl bg-gradient-to-b from-emerald-400 to-emerald-600 border-2 border-emerald-200 text-slate-950 font-show font-black text-2xl shadow-xl cursor-pointer ${me.answer === 'VERO' ? 'ring-4 ring-white' : me.answer ? 'opacity-45' : ''}">
+                ✅<br/>VERITÀ
+              </button>
+              <button data-bool-val="BUFALA" data-pid="${pid}"
+                class="btn-push py-10 rounded-3xl bg-gradient-to-b from-rose-500 to-rose-700 border-2 border-rose-300 text-white font-show font-black text-2xl shadow-xl cursor-pointer ${me.answer === 'BUFALA' ? 'ring-4 ring-white' : me.answer ? 'opacity-45' : ''}">
+                ❌<br/>BUFALA
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      // 3. LA CATENA
+      if (r.currentGame === 'catena') {
+        if (r.phase === 'reveal') {
+          return `<div class="text-center font-black text-emerald-300 py-6">Catena completata! Guarda la TV.</div>`;
+        }
+        if (r.phase === 'buzzed') {
+          const isMe = r.buzzedPlayerId === pid;
+          return `
+            <div class="text-center p-5 rounded-2xl ${isMe ? 'bg-amber-400/25 border-2 border-amber-400' : 'bg-white/10'} space-y-3">
+              <div class="text-4xl">${isMe ? '🚨' : '🔒'}</div>
+              <div class="font-black text-lg text-white">
+                ${isMe ? 'TI SEI PRENOTATO TU! Di’ la parola al Presentatore!' : `Prenotato: ${r.buzzedPlayerName}`}
+              </div>
+              ${isMe ? `
+                <div class="flex gap-2">
+                  <input id="inp-catena-word" type="text" placeholder="Scrivi parola (opzionale)" value="${state.catenaWordBuffer}"
+                    class="flex-1 px-3 py-2.5 rounded-xl bg-slate-950 border border-amber-400 text-white font-bold uppercase text-sm" />
+                  <button id="btn-catena-send" data-pid="${pid}" class="btn-push px-4 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-black uppercase text-sm cursor-pointer">
+                    Invia
+                  </button>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }
+        return `
+          <div class="flex flex-col items-center gap-4 py-3">
+            <button id="btn-giant-buzz" data-pid="${pid}"
+              class="buzzer-giant w-48 h-48 sm:w-56 sm:h-56 rounded-full border-4 border-rose-200 flex flex-col items-center justify-center text-white font-show font-black text-2xl sm:text-3xl tracking-wider cursor-pointer">
+              <span>🔔</span>
+              <span>MI PRENOTO!</span>
+            </button>
+            <p class="text-xs text-slate-400 text-center">Premi il buzzer appena intuisci l'anello mancante!</p>
+          </div>
+        `;
+      }
+
+      // 4. OK, IL PREZZO È GIUSTO! (Tastierino numerico azzerato ad ogni round)
+      if (r.currentGame === 'prezzo') {
+        if (r.phase === 'reveal') {
+          return `
+            <div class="text-center p-5 rounded-2xl bg-white/10">
+              <div class="text-xs uppercase text-slate-400">La tua offerta</div>
+              <div class="font-show text-3xl font-black text-amber-300 mt-1">
+                ${me.answer ? `€ ${me.answer.toLocaleString('it-IT')}` : 'Nessuna'}
+              </div>
+            </div>
+          `;
+        }
+        return `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between px-4 py-3 rounded-2xl bg-slate-950 border-2 border-amber-400/60">
+              <span class="text-xs font-extrabold uppercase text-slate-400">Offerta €</span>
+              <span class="font-show text-3xl font-black text-amber-300 tracking-wider">
+                ${state.numericInputBuffer || '0'} €
+              </span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 'C', 0, 'OK'].map(k => {
+                if (k === 'C') {
+                  return `<button data-pad-clear="1" class="btn-push py-4 rounded-xl bg-rose-600/85 text-white font-show font-black text-sm cursor-pointer">CANCELLA</button>`;
+                }
+                if (k === 'OK') {
+                  return `<button data-pad-ok="1" data-pid="${pid}" class="btn-push py-4 rounded-xl gold-gradient text-slate-950 font-show font-black text-base cursor-pointer">INVIA</button>`;
+                }
+                return `<button data-pad-digit="${k}" class="btn-push py-4 rounded-xl bg-white/10 hover:bg-white/20 text-white font-show font-black text-xl cursor-pointer">${k}</button>`;
+              }).join('')}
+            </div>
+
+            ${me.answer ? `
+              <div class="text-center text-xs font-bold text-emerald-400">
+                ✅ Offerta inviata: € ${me.answer.toLocaleString('it-IT')}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      // 5. INDOVINA L'ANNO (Slider azzerato a 1995 ad ogni round)
+      if (r.currentGame === 'anno') {
+        if (r.phase === 'reveal') {
+          return `
+            <div class="text-center p-5 rounded-2xl bg-white/10">
+              <div class="text-xs uppercase text-slate-400">Anno confermato</div>
+              <div class="font-show text-4xl font-black text-amber-300 mt-1">${me.answer || 'Nessuno'}</div>
+            </div>
+          `;
+        }
+        return `
+          <div class="space-y-4">
+            <div class="flex items-center justify-between gap-3">
+              <button id="btn-yr-minus" class="btn-push w-14 h-14 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-show font-black text-2xl cursor-pointer">-1</button>
+              <div class="flex-1 text-center py-3 rounded-2xl bg-slate-950 border-2 border-amber-400">
+                <div class="text-[10px] font-extrabold uppercase text-slate-400">Anno Selezionato</div>
+                <div id="lbl-yr-val" class="font-show text-4xl font-black text-amber-300">${state.sliderYearValue}</div>
+              </div>
+              <button id="btn-yr-plus" class="btn-push w-14 h-14 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-show font-black text-2xl cursor-pointer">+1</button>
+            </div>
+
+            <div class="px-1">
+              <input id="rng-yr" type="range" min="1950" max="2026" value="${state.sliderYearValue}" class="w-full h-3 rounded-lg cursor-pointer" />
+              <div class="flex justify-between text-[11px] font-bold text-slate-400 mt-1">
+                <span>1950</span>
+                <span>1988</span>
+                <span>2026</span>
+              </div>
+            </div>
+
+            <button id="btn-yr-send" data-pid="${pid}" class="btn-push w-full py-4 rounded-2xl gold-gradient text-slate-950 font-show font-black text-lg uppercase shadow-lg cursor-pointer">
+              CONFERMA ANNO ${state.sliderYearValue} ✅
+            </button>
+
+            ${me.answer ? `
+              <div class="text-center text-xs font-bold text-emerald-400">
+                ✅ Hai confermato il ${me.answer}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      // 6. IL TRIELLO
+      if (r.currentGame === 'triello') {
+        const myTurn = r.trielloTurnPlayerId === pid;
+        const turnName = state.players[r.trielloTurnPlayerId]?.name || 'l’avversario';
+        const board = r.trielloBoard || [];
+        const alreadyTried = (r.trielloPassedFrom || []).includes(pid);
+
+        if (r.phase === 'triello_question' && r.trielloStealOpen) {
+          if (alreadyTried) {
+            return `
+              <div class="text-center p-5 rounded-2xl bg-rose-500/20 border border-rose-400">
+                <div class="font-black text-rose-200">Hai già risposto! Attendi gli altri...</div>
+              </div>
+            `;
+          }
+          return `
+            <div class="flex flex-col items-center gap-3 py-2">
+              <button id="btn-triello-steal" data-pid="${pid}"
+                class="buzzer-giant w-44 h-44 rounded-full border-4 border-amber-200 flex flex-col items-center justify-center text-white font-show font-black text-2xl tracking-wider cursor-pointer">
+                <span>⚡</span>
+                <span>RUBA!</span>
+              </button>
+              <p class="text-xs text-amber-300 font-bold text-center">Premi subito per rubare il montepremi!</p>
+            </div>
+          `;
+        }
+
+        if (!myTurn) {
+          return `
+            <div class="text-center p-5 rounded-2xl bg-white/10 space-y-2">
+              <div class="text-3xl">👀</div>
+              <div class="font-black text-white text-lg">Turno di ${turnName}</div>
+              <p class="text-xs text-slate-300">Se sbaglia potrai premere RUBA!</p>
+            </div>
+          `;
+        }
+
+        if (r.phase === 'triello_pick') {
+          return `
+            <div class="space-y-2.5">
+              <div class="text-center text-xs font-black uppercase text-amber-300">Tocca a te! Scegli una materia:</div>
+              <div class="grid grid-cols-2 gap-2">
+                ${board.map(c => `
+                  <button data-triello-cat="${c.index}" data-pid="${pid}" ${c.used ? 'disabled' : ''}
+                    class="btn-push p-3.5 rounded-xl font-extrabold text-xs sm:text-sm flex items-center gap-2 cursor-pointer
+                    ${c.used ? 'bg-white/5 text-slate-600 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-500 text-white border border-amber-300/60'}">
+                    <span class="text-xl">${c.icon}</span>
+                    <span class="truncate">${c.category}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        if (r.phase === 'triello_value') {
+          return `
+            <div class="text-center p-5 rounded-2xl bg-amber-400/20 border border-amber-400">
+              <div class="font-black text-amber-300 text-lg">Valore: ${r.trielloPrizeValue === 'RADDOPPIA' ? 'RADDOPPIA!' : `${Number(r.trielloPrizeValue).toLocaleString('it-IT')} €`}</div>
+              <div class="text-xs text-white mt-1">Il Presentatore sta per leggere la domanda...</div>
+            </div>
+          `;
+        }
+
+        if (r.phase === 'triello_question') {
+          const cell = board[r.trielloSelectedCat];
+          const letters = ['A', 'B', 'C', 'D'];
+          return `
+            <div class="space-y-2">
+              <div class="text-center text-xs font-black uppercase text-amber-300">Rispondi ora (${cell.category}):</div>
+              <div class="grid grid-cols-1 gap-2">
+                ${cell.question.options.map((opt, idx) => {
+                  const disabledOpt = r.trielloDisabledOption === idx;
+                  return `
+                    <button data-triello-opt="${idx}" data-pid="${pid}" ${disabledOpt ? 'disabled' : ''}
+                      class="btn-push w-full p-3.5 rounded-xl border text-left font-bold flex items-center gap-3
+                      ${disabledOpt ? 'bg-white/5 border-white/5 text-slate-600 line-through cursor-not-allowed' : 'bg-gradient-to-r from-indigo-600 to-blue-700 border-cyan-300/60 text-white cursor-pointer'}">
+                      <span class="w-7 h-7 rounded-lg bg-amber-400 text-slate-950 font-show font-black flex items-center justify-center shrink-0">${letters[idx]}</span>
+                      <span class="text-sm">${opt}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        return `<div class="text-center text-sm text-slate-300 py-4">Guarda il risultato sulla TV!</div>`;
+      }
+
+      return '';
+    }
+
+    // =========================================================================
+    // 12. DEMO WORKSPACE (Switch rapido tra i 3 ruoli nella chat preview)
+    // =========================================================================
+    function renderDemoWorkspace() {
+      const players = getSortedPlayers();
+      const activePid = state.demoActivePlayerId || players[0]?.id;
+
+      return `
+        <div class="flex-1 flex flex-col">
+          <!-- Barra Switch 3 Ruoli Demo -->
+          <div class="bg-slate-950 border-b-2 border-amber-400/50 px-3 py-2 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-50">
+            <div class="flex items-center gap-2">
+              <button id="btn-demo-exit" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-extrabold cursor-pointer">
+                ✕ Esci Demo
+              </button>
+              <span class="hidden sm:inline text-xs font-black uppercase text-amber-300">Vista Demo 3 Ruoli:</span>
+            </div>
+
+            <div class="flex items-center gap-1.5 bg-slate-900 p-1 rounded-xl border border-white/15">
+              <button data-demo-tab="tv" class="px-3 py-1.5 rounded-lg text-xs font-black uppercase transition cursor-pointer ${state.demoTab === 'tv' ? 'bg-amber-400 text-slate-950 shadow' : 'text-slate-300 hover:text-white'}">
+                📺 1. Schermo TV
+              </button>
+              <button data-demo-tab="presenter" class="px-3 py-1.5 rounded-lg text-xs font-black uppercase transition cursor-pointer ${state.demoTab === 'presenter' ? 'bg-purple-400 text-slate-950 shadow' : 'text-slate-300 hover:text-white'}">
+                🎙️ 2. Presentatore
+              </button>
+              <button data-demo-tab="player" class="px-3 py-1.5 rounded-lg text-xs font-black uppercase transition cursor-pointer ${state.demoTab === 'player' ? 'bg-cyan-400 text-slate-950 shadow' : 'text-slate-300 hover:text-white'}">
+                📱 3. Giocatori
+              </button>
+            </div>
+          </div>
+
+          <div class="flex-1 flex flex-col">
+            ${state.demoTab === 'tv' ? renderTvBroadcast(true) : ''}
+            ${state.demoTab === 'presenter' ? renderPresenterConsole(true) : ''}
+            ${state.demoTab === 'player' ? `
+              <div class="flex-1 flex flex-col bg-slate-950">
+                <div class="p-3 bg-slate-900 border-b border-white/10 flex flex-wrap items-center justify-center gap-2">
+                  <span class="text-xs font-bold text-cyan-300">Simula telefono di:</span>
+                  ${players.map(p => `
+                    <button data-demo-pid="${p.id}" class="px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${activePid === p.id ? 'bg-cyan-400 text-slate-950' : 'bg-white/10 text-white'}">
+                      ${p.avatar} ${p.name} (${p.score || 0})
+                    </button>
+                  `).join('')}
+                </div>
+                <div class="flex-1 p-4 flex flex-col justify-center max-w-md w-full mx-auto">
+                  ${renderPlayerControls(activePid)}
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 13. EVENT BINDINGS
+    // =========================================================================
+    function bindTv() {
+      document.getElementById('btn-tv-exit')?.addEventListener('click', () => {
+        clearInterval(state.timerInterval);
+        cleanupPeer();
+        state.view = 'landing';
+        render();
+      });
+      document.getElementById('btn-audio-toggle')?.addEventListener('click', () => {
+        sfx.muted = !sfx.muted;
+        render();
+      });
+      document.getElementById('btn-copy-invite')?.addEventListener('click', () => {
+        const joinUrl = `${window.location.href.split('?')[0]}?room=${state.roomCode}`;
+        copyToClipboard(joinUrl);
+      });
+    }
+
+    function bindPresenter() {
+      document.getElementById('btn-pres-exit')?.addEventListener('click', () => {
+        cleanupPeer();
+        state.view = 'landing';
+        render();
+      });
+      document.querySelectorAll('[data-regia]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sendRegia(btn.getAttribute('data-regia'));
+        });
+      });
+      document.querySelectorAll('[data-pres-game]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sendRegia('START_GAME', { gameId: btn.getAttribute('data-pres-game') });
+        });
+      });
+      document.querySelectorAll('[data-cat-judge]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const mode = btn.getAttribute('data-cat-judge');
+          if (mode === 'ok') sendRegia('CATENA_JUDGE', { isCorrect: true, isFullChain: false });
+          if (mode === 'full') sendRegia('CATENA_JUDGE', { isCorrect: true, isFullChain: true });
+          if (mode === 'no') sendRegia('CATENA_JUDGE', { isCorrect: false, isFullChain: false });
+        });
+      });
+      document.querySelectorAll('[data-pres-triello-cat]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sendRegia('TRIELLO_PICK', { catIdx: Number(btn.getAttribute('data-pres-triello-cat')) });
+        });
+      });
+      document.querySelectorAll('[data-adj-pid]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sendRegia('ADJUST_SCORE', {
+            playerId: btn.getAttribute('data-adj-pid'),
+            delta: Number(btn.getAttribute('data-adj-delta'))
+          });
+        });
+      });
+    }
+
+    function bindPhone(pid) {
+      document.querySelectorAll('[data-opt-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sfx.click();
+          const idx = Number(btn.getAttribute('data-opt-idx'));
+          const target = btn.getAttribute('data-pid') || pid;
+          emitPlayerAction('PLAYER_ACTION', { playerId: target, payload: idx });
+        });
+      });
+
+      document.querySelectorAll('[data-bool-val]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sfx.click();
+          const val = btn.getAttribute('data-bool-val');
+          const target = btn.getAttribute('data-pid') || pid;
+          emitPlayerAction('PLAYER_ACTION', { playerId: target, payload: val });
+        });
+      });
+
+      document.getElementById('btn-giant-buzz')?.addEventListener('click', (e) => {
+        const target = e.currentTarget.getAttribute('data-pid') || pid;
+        if (navigator.vibrate) navigator.vibrate(120);
+        emitPlayerAction('PLAYER_ACTION', { playerId: target, payload: '__BUZZ__' });
+      });
+
+      const catInp = document.getElementById('inp-catena-word');
+      if (catInp) {
+        catInp.addEventListener('input', (e) => {
+          state.catenaWordBuffer = e.target.value;
+        });
+      }
+      document.getElementById('btn-catena-send')?.addEventListener('click', (e) => {
+        const target = e.currentTarget.getAttribute('data-pid') || pid;
+        const w = (state.catenaWordBuffer || '').trim().toUpperCase();
+        if (w) {
+          sfx.click();
+          emitPlayerAction('PLAYER_ACTION', { playerId: target, payload: w });
+          showToast(`Parola "${w}" inviata!`, 'success');
+        }
+      });
+
+      // Tastierino numerico
+      document.querySelectorAll('[data-pad-digit]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sfx.click();
+          const d = btn.getAttribute('data-pad-digit');
+          if (state.numericInputBuffer.length < 6) {
+            state.numericInputBuffer = (state.numericInputBuffer === '0' ? '' : state.numericInputBuffer) + d;
+            render();
+          }
+        });
+      });
+      document.querySelectorAll('[data-pad-clear]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sfx.click();
+          state.numericInputBuffer = '';
+          render();
+        });
+      });
+      document.querySelectorAll('[data-pad-ok]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-pid') || pid;
+          const val = parseInt(state.numericInputBuffer, 10);
+          if (!isNaN(val) && val > 0) {
+            sfx.join();
+            emitPlayerAction('PLAYER_ACTION', { playerId: target, payload: val });
+            showToast(`Offerta di € ${val} inviata!`, 'success');
+          } else {
+            showToast("Digita un importo maggiore di 0 €!", 'warn');
+          }
+        });
+      });
+
+      // Slider Anno
+      const rng = document.getElementById('rng-yr');
+      if (rng) {
+        rng.addEventListener('input', (e) => {
+          state.sliderYearValue = Number(e.target.value);
+          const lbl = document.getElementById('lbl-yr-val');
+          if (lbl) lbl.textContent = state.sliderYearValue;
+          const sub = document.getElementById('btn-yr-send');
+          if (sub) sub.textContent = `CONFERMA ANNO ${state.sliderYearValue} ✅`;
+        });
+      }
+      document.getElementById('btn-yr-minus')?.addEventListener('click', () => {
+        sfx.click();
+        state.sliderYearValue = Math.max(1950, state.sliderYearValue - 1);
+        render();
+      });
+      document.getElementById('btn-yr-plus')?.addEventListener('click', () => {
+        sfx.click();
+        state.sliderYearValue = Math.min(2026, state.sliderYearValue + 1);
+        render();
+      });
+      document.getElementById('btn-yr-send')?.addEventListener('click', (e) => {
+        const target = e.currentTarget.getAttribute('data-pid') || pid;
+        sfx.join();
+        emitPlayerAction('PLAYER_ACTION', { playerId: target, payload: state.sliderYearValue });
+        showToast(`Anno ${state.sliderYearValue} confermato!`, 'success');
+      });
+
+      // Triello
+      document.querySelectorAll('[data-triello-cat]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.getAttribute('data-triello-cat'));
+          const target = btn.getAttribute('data-pid') || pid;
+          emitPlayerAction('TRIELLO_PICK', { playerId: target, catIdx: idx });
+        });
+      });
+      document.querySelectorAll('[data-triello-opt]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.getAttribute('data-triello-opt'));
+          const target = btn.getAttribute('data-pid') || pid;
+          emitPlayerAction('TRIELLO_ANSWER', { playerId: target, optionIdx: idx });
+        });
+      });
+      document.getElementById('btn-triello-steal')?.addEventListener('click', (e) => {
+        const target = e.currentTarget.getAttribute('data-pid') || pid;
+        if (navigator.vibrate) navigator.vibrate(140);
+        emitPlayerAction('TRIELLO_STEAL_BUZZ', { playerId: target });
+      });
+    }
+
+    function bindDemoWorkspace() {
+      document.getElementById('btn-demo-exit')?.addEventListener('click', () => {
+        clearInterval(state.timerInterval);
+        cleanupPeer();
+        state.view = 'landing';
+        render();
+      });
+      document.querySelectorAll('[data-demo-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.demoTab = btn.getAttribute('data-demo-tab');
+          sfx.click();
+          render();
+        });
+      });
+      document.querySelectorAll('[data-demo-pid]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.demoActivePlayerId = btn.getAttribute('data-demo-pid');
+          const p = state.players[state.demoActivePlayerId];
+          state.numericInputBuffer = (state.roomData?.currentGame === 'prezzo' && typeof p?.answer === 'number') ? String(p.answer) : '';
+          state.sliderYearValue = (state.roomData?.currentGame === 'anno' && typeof p?.answer === 'number') ? p.answer : 1995;
+          sfx.click();
+          render();
+        });
+      });
+
+      if (state.demoTab === 'tv') bindTv();
+      if (state.demoTab === 'presenter') bindPresenter();
+      if (state.demoTab === 'player') bindPhone(state.demoActivePlayerId);
+    }
+
+    // =========================================================================
+    // 14. AVVIO
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      render();
+    });
+  </script>
+</body>
+</html>
