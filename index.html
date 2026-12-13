@@ -5,14 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Gran Galà dei Quiz - Party Edition</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-night: #060919;
-      --bg-stage: #0e1538;
+      --bg-night: #050817;
+      --bg-stage: #0d1436;
       --gold: #fbbf24;
     }
     * {
@@ -27,10 +28,10 @@
       min-height: 100vh;
       overflow-x: hidden;
       background-image:
-        radial-gradient(circle at 12% 10%, rgba(34, 211, 238, 0.14), transparent 36%),
-        radial-gradient(circle at 88% 15%, rgba(236, 72, 153, 0.14), transparent 38%),
-        radial-gradient(circle at 50% 95%, rgba(251, 191, 36, 0.16), transparent 48%),
-        linear-gradient(180deg, #060919 0%, #0d1436 52%, #060919 100%);
+        radial-gradient(circle at 14% 12%, rgba(34, 211, 238, 0.16), transparent 38%),
+        radial-gradient(circle at 86% 14%, rgba(236, 72, 153, 0.16), transparent 40%),
+        radial-gradient(circle at 50% 96%, rgba(251, 191, 36, 0.18), transparent 48%),
+        linear-gradient(180deg, #050817 0%, #0b1232 52%, #050817 100%);
     }
     h1, h2, h3, .font-show {
       font-family: 'Montserrat', sans-serif;
@@ -44,23 +45,23 @@
       -webkit-text-fill-color: transparent;
     }
     .glass-stage {
-      background: rgba(14, 21, 56, 0.88);
+      background: rgba(13, 20, 54, 0.9);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.6);
     }
     .neon-gold {
-      border: 2px solid rgba(251, 191, 36, 0.75);
-      box-shadow: 0 0 28px rgba(251, 191, 36, 0.25), inset 0 0 12px rgba(251, 191, 36, 0.1);
+      border: 2px solid rgba(251, 191, 36, 0.8);
+      box-shadow: 0 0 30px rgba(251, 191, 36, 0.25), inset 0 0 12px rgba(251, 191, 36, 0.12);
     }
     .neon-cyan {
-      border: 2px solid rgba(34, 211, 238, 0.75);
-      box-shadow: 0 0 28px rgba(34, 211, 238, 0.25), inset 0 0 12px rgba(34, 211, 238, 0.1);
+      border: 2px solid rgba(34, 211, 238, 0.8);
+      box-shadow: 0 0 30px rgba(34, 211, 238, 0.25), inset 0 0 12px rgba(34, 211, 238, 0.12);
     }
     .neon-purple {
-      border: 2px solid rgba(192, 132, 252, 0.75);
-      box-shadow: 0 0 28px rgba(192, 132, 252, 0.25), inset 0 0 12px rgba(192, 132, 252, 0.1);
+      border: 2px solid rgba(192, 132, 252, 0.8);
+      box-shadow: 0 0 30px rgba(192, 132, 252, 0.25), inset 0 0 12px rgba(192, 132, 252, 0.12);
     }
     .btn-push {
       transition: transform 0.1s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.15s ease;
@@ -103,6 +104,10 @@
     }
     input[type="range"] {
       accent-color: #fbbf24;
+    }
+    #qr-container img, #qr-container canvas {
+      margin: 0 auto;
+      display: block;
     }
   </style>
 </head>
@@ -201,7 +206,30 @@
     }
 
     // =========================================================================
-    // 2. ARCHIVI COMPLETI DEI 6 GIOCHI
+    // 2. MESCOLAMENTO CASUALE FISHER-YATES PER OPZIONI A / B / C / D
+    // =========================================================================
+    function shuffleOptionsObject(questionObj) {
+      if (!questionObj || !Array.isArray(questionObj.options)) return questionObj;
+      const indexed = questionObj.options.map((text, idx) => ({
+        text,
+        isCorrect: idx === questionObj.correct
+      }));
+      // Algoritmo Fisher-Yates autentico
+      for (let i = indexed.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = indexed[i];
+        indexed[i] = indexed[j];
+        indexed[j] = tmp;
+      }
+      return {
+        ...questionObj,
+        options: indexed.map(item => item.text),
+        correct: indexed.findIndex(item => item.isCorrect)
+      };
+    }
+
+    // =========================================================================
+    // 3. ARCHIVI COMPLETI DEI 6 GIOCHI IN ITALIANO
     // =========================================================================
     const GAMES_META = [
       { id: 'parole', title: 'Parole Difficili', sub: 'Stile L’Eredità • Scopri il significato esatto', icon: '📖', grad: 'from-amber-500 to-orange-600', tag: 'LESSICO' },
@@ -218,13 +246,17 @@
       { word: "PLETORICO", options: ["Eccessivamente abbondante, sovrabbondante e ridondante", "Privo di energie fisiche e motivazione", "Che appartiene alla più alta nobiltà", "Estremamente sintetico ed essenziale"], correct: 0, note: "Dal greco 'plethora' (pienezza, sovrabbondanza)." },
       { word: "SIBILLINO", options: ["Oscuro, ambiguo, difficile da interpretare", "Che emette un suono acuto e penetrante", "Estremamente preciso nei dettagli tecnici", "Proveniente dall'Europa orientale"], correct: 0, note: "Richiama gli oracoli delle Sibille, famosi per i responsi enigmatici." },
       { word: "PUSILLANIME", options: ["Privo di coraggio, timoroso e meschino d'animo", "Dotato di straordinaria forza fisica", "Che ama collezionare oggetti rari e antichi", "Estremamente generoso verso gli estranei"], correct: 0, note: "Dal latino 'pusillus animus', letteralmente 'animo piccino'." },
-      { word: "OSSESSIVO", options: ["Che ritorna insistentemente nella mente in modo fisso", "Che si dimentica subito dopo pochi istanti", "Che suscita grande ilarità in pubblico", "Legato alle antiche cerimonie religiose"], correct: 0, note: "Dal latino 'obsessus', assediato da un pensiero ricorrente." },
+      { word: "PLEONASTICO", options: ["Superfluo, ridondante rispetto al senso della frase", "Che riguarda la vita pubblica cittadina", "Dotato di grande eleganza retorica", "Capace di convincere chiunque con poche parole"], correct: 0, note: "Da pleonasmo: espressione sovrabbondante (es. 'entrare dentro')." },
       { word: "EFEBICO", options: ["Proprio dell'adolescenza o della prima giovinezza", "Che provoca un sonno profondo e improvviso", "Relativo allo studio dei fossili marini", "Di carattere scontroso e solitario"], correct: 0, note: "Dal greco 'ephebos', adolescente nell'antica Grecia." },
       { word: "BISLACCO", options: ["Stravagante, bizzarro, fuori dall'ordinario", "Molto abile negli esercizi acrobatici", "Che parla due lingue con la stessa scioltezza", "Estremamente ordinato e metodico"], correct: 0, note: "Termine espressivo toscano per indicare qualcosa di strambo o capriccioso." },
       { word: "APOCRIFO", options: ["Non autentico, falsamente attribuito a un autore", "Scritto a mano su pergamena pregiata", "Che contiene una profezia sul futuro", "Approvato ufficialmente da un'accademia"], correct: 0, note: "Dal greco 'apokryphos' (nascosto, segreto)." },
       { word: "INOPINATO", options: ["Imprevisto, giunto all'improvviso senza che lo si aspettasse", "Privo di qualsiasi opinione personale", "Deciso dopo lunghissime consultazioni", "Che non può essere dimostrato logicamente"], correct: 0, note: "Dal latino 'inopinatus', non pensato, inatteso." },
       { word: "MELLIFLUO", options: ["Dolciastro e sdolcinato in modo artefatto e stucchevole", "Che scorre velocemente lungo un pendio", "Dotato di una voce profonda e baritonale", "Estremamente sincero e diretto nel parlare"], correct: 0, note: "Dal latino 'mel' (miele) e 'fluere' (scorrere): dolce come il miele." },
-      { word: "SINEDDOCHE", options: ["Figura retorica che usa una parte per il tutto (es. 'vela' per nave)", "Ragionamento composto da due premesse e una conclusione", "Componimento poetico di quattordici versi", "Parola che imita un suono naturale"], correct: 0, note: "Figura retorica classica, ad esempio dire 'tetto' per indicare la casa." }
+      { word: "SINEDDOCHE", options: ["Figura retorica che usa una parte per il tutto (es. 'vela' per nave)", "Ragionamento composto da due premesse e una conclusione", "Componimento poetico di quattordici versi", "Parola che imita un suono naturale"], correct: 0, note: "Figura retorica classica, ad esempio dire 'tetto' per indicare la casa." },
+      { word: "PROLISSITÀ", options: ["Sovrabbondanza di parole che rende il discorso lungo e noioso", "Capacità di riassumere concetti complessi in due righe", "Timidezza nel parlare davanti a un pubblico", "Tendenza a usare termini stranieri"], correct: 0, note: "Dal latino 'prolixus', esteso, diffuso." },
+      { word: "FACONDO", options: ["Che parla con facilità, abbondanza ed efficacia", "Silenzioso, riservato e di pochissime parole", "Che si irrita per motivi futili", "Dotato di grande memoria visiva"], correct: 0, note: "Dal latino 'facundus', eloquente." },
+      { word: "PEREGRINO", options: ["Strano, bizzarro, insolito (detto di un'idea o argomento)", "Che viaggia esclusivamente via mare", "Antico strumento musicale a corde", "Molto comune e diffuso ovunque"], correct: 0, note: "In senso figurato significa insolito, stravagante ('un'idea peregrina')." },
+      { word: "MAGNANIMO", options: ["Generoso, nobile d'animo, incline al perdono", "Che ama accumulare ricchezze", "Estremamente pignolo nei conti", "Diffidente verso qualsiasi novità"], correct: 0, note: "Dal latino 'magnus animus', grande animo." }
     ];
 
     const DB_BUFALA = [
@@ -239,7 +271,9 @@
       { statement: "Su Venere un singolo giorno dura più di un intero anno venusiano.", isTrue: true, explanation: "VERO! Venere ruota su se stesso in 243 giorni terrestri, mentre impiega 225 giorni a girare intorno al Sole." },
       { statement: "L'inventore delle patatine Pringles è stato sepolto dentro un tubo di Pringles.", isTrue: true, explanation: "VERO! Nel 2008, su sua espressa volontà, parte delle ceneri di Fredric Baur furono tumulate in un classico tubo." },
       { statement: "Le banconote in euro sono stampate su carta ricavata dal legno di betulla.", isTrue: false, explanation: "BUFALA! Sono stampate su fibra di puro cotone, che dà loro la tipica resistenza e sonorità." },
-      { statement: "La Nintendo è stata fondata nel 1889 come azienda produttrice di carte da gioco.", isTrue: true, explanation: "VERO! Fusajiro Yamauchi fondò la Nintendo a Kyoto nel 1889 per produrre carte artigianali Hanafuda." }
+      { statement: "La Nintendo è stata fondata nel 1889 come azienda produttrice di carte da gioco.", isTrue: true, explanation: "VERO! Fusajiro Yamauchi fondò la Nintendo a Kyoto nel 1889 per produrre carte artigianali Hanafuda." },
+      { statement: "I polpi hanno tre cuori e il loro sangue è di colore blu.", isTrue: true, explanation: "VERO! Due cuori pompano sangue alle branchie, uno al resto del corpo, e l'emocianina rende il sangue blu." },
+      { statement: "Thomas Edison ha inventato da zero la prima lampadina elettrica della storia.", isTrue: false, explanation: "BUFALA! Diversi inventori (tra cui Joseph Swan e Alessandro Cruto) crearono lampadine prima o contemporaneamente; Edison la perfezionò commercialmente." }
     ];
 
     const DB_CATENE = [
@@ -339,32 +373,35 @@
     ];
 
     const AVATARS = ["🦊", "🦁", "🐼", "🐸", "🦄", "🐙", "🐯", "🐧", "🦖", "🐝", "🐨", "🦉", "🐲", "🤖", "👽", "🤠"];
-    const PEER_PREFIX = "grangala3-quiz-";
+
+    // Broker MQTT over Secure WebSocket (porta 443/8084/8884 - attraversa VPN e NAT stretti)
+    const MQTT_BROKERS = [
+      { name: 'EMQX Cloud WSS', url: 'wss://broker.emqx.io:8084/mqtt' },
+      { name: 'HiveMQ Public WSS', url: 'wss://broker.hivemq.com:8884/mqtt' }
+    ];
+    const TOPIC_ROOT = 'grangala-quiz-it/v2';
 
     // =========================================================================
-    // 3. STATO APPLICATIVO A 3 RUOLI (TV | PRESENTATORE | GIOCATORE) + DEMO
+    // 4. STATO APPLICATIVO A 3 RUOLI + DEMO LOCALE
     // =========================================================================
     const urlParams = new URLSearchParams(window.location.search);
     const roomFromUrl = (urlParams.get('room') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
     const roleFromUrl = (urlParams.get('role') || '').toLowerCase();
-    const isIsolatedEnv = window.location.protocol === 'blob:' || window.location.protocol === 'file:' || window.location.protocol === 'about:';
 
     const state = {
-      // view: 'landing' | 'tv' | 'join' | 'presenter' | 'controller' | 'demo'
       view: roomFromUrl ? 'join' : 'landing',
-      joinRole: roleFromUrl === 'presenter' ? 'presenter' : 'player', // 'presenter' | 'player'
+      joinRole: (roleFromUrl === 'presenter' || roleFromUrl === 'host') ? 'presenter' : 'player',
       roomCode: roomFromUrl || '',
       isDemoMode: false,
-      demoTab: 'tv', // 'tv' | 'presenter' | 'player'
+      demoTab: 'tv',
       demoActivePlayerId: 'demo_marco',
 
-      peer: null,
-      peerStatus: 'idle', // idle | connecting | ready | error
-      peerErrorMsg: '',
-      hostPlayerConns: {}, // TV: playerId -> DataConnection
-      hostPresenterConns: [], // TV: DataConnection[] del presentatore
-      clientConn: null, // Smartphone (Presentatore o Giocatore) -> TV
-      reconnectTimer: null,
+      mqttClient: null,
+      brokerIndex: 0,
+      connStatus: 'idle', // idle | connecting | ready | error
+      connErrorMsg: '',
+      heartbeatInterval: null,
+      stateReceived: false,
 
       playerId: 'p_' + Math.random().toString(36).substring(2, 10),
       playerName: '',
@@ -373,13 +410,14 @@
       roomData: null,
       players: {},
       presenterOnline: false,
+      presenterLastSeen: 0,
 
       timerInterval: null,
       timeLeft: 0,
       roundStartTime: 0,
       usedIndices: { parole: [], bufala: [], catena: [], prezzo: [], anno: [] },
 
-      // STATI LOCALI CONTROLLER (sempre azzerati ad ogni roundKey)
+      // Stati locali controller (sempre resettati ad ogni cambio roundKey)
       lastRoundKey: '',
       numericInputBuffer: '',
       sliderYearValue: 1995,
@@ -407,7 +445,7 @@
     }
 
     // =========================================================================
-    // 4. UTILITY UI
+    // 5. UTILITY UI & QR CODE
     // =========================================================================
     function showToast(msg, type = 'info') {
       const box = document.getElementById('toast-box');
@@ -466,47 +504,86 @@
       ta.remove();
     }
 
-    // =========================================================================
-    // 5. MOTORE PEER-TO-PEER (TV ↔ PRESENTATORE & GIOCATORI)
-    // =========================================================================
-    function cleanupPeer() {
-      clearTimeout(state.reconnectTimer);
-      if (state.clientConn) {
-        try { state.clientConn.close(); } catch (e) {}
-        state.clientConn = null;
+    function getJoinUrl(role = '') {
+      const base = window.location.origin + window.location.pathname;
+      return role === 'host'
+        ? `${base}?room=${state.roomCode}&role=host`
+        : `${base}?room=${state.roomCode}`;
+    }
+
+    function renderQrCodeElement() {
+      const container = document.getElementById('qr-container');
+      if (!container || !state.roomCode) return;
+      container.innerHTML = '';
+      const url = getJoinUrl();
+      if (typeof QRCode !== 'undefined') {
+        try {
+          new QRCode(container, {
+            text: url,
+            width: 176,
+            height: 176,
+            colorDark: '#050817',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M
+          });
+          return;
+        } catch (e) {}
       }
-      Object.values(state.hostPlayerConns).forEach(c => { try { c.close(); } catch (e) {} });
-      state.hostPlayerConns = {};
-      state.hostPresenterConns.forEach(c => { try { c.close(); } catch (e) {} });
-      state.hostPresenterConns = [];
-      if (state.peer) {
-        try { state.peer.destroy(); } catch (e) {}
-        state.peer = null;
+      const img = document.createElement('img');
+      img.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(url)}`;
+      img.alt = `QR Stanza ${state.roomCode}`;
+      img.className = 'w-44 h-44 block mx-auto';
+      container.appendChild(img);
+    }
+
+    // =========================================================================
+    // 6. MOTORE MQTT OVER SECURE WEBSOCKET (WSS) - ANTI-BLOCCO VPN / NAT
+    // =========================================================================
+    function cleanupMqtt() {
+      clearInterval(state.heartbeatInterval);
+      state.heartbeatInterval = null;
+      if (state.mqttClient) {
+        try { state.mqttClient.end(true); } catch (e) {}
+        state.mqttClient = null;
       }
-      state.peerStatus = 'idle';
+      state.connStatus = 'idle';
+      state.stateReceived = false;
       state.presenterOnline = false;
     }
 
-    function syncAllPeers() {
-      if (state.isDemoMode || !state.roomData) return;
+    function topicState(code) { return `${TOPIC_ROOT}/${code}/state`; }
+    function topicAction(code) { return `${TOPIC_ROOT}/${code}/action`; }
+
+    function broadcastRoomState() {
+      if (state.isDemoMode || !state.roomData || !state.mqttClient || !state.mqttClient.connected) return;
       state.roomData.roundKey = computeRoundKey(state.roomData);
       state.roomData.timeLeft = state.timeLeft;
-      const packet = {
+      if (state.presenterLastSeen && (Date.now() - state.presenterLastSeen > 18000)) {
+        state.presenterOnline = false;
+      }
+      const payload = JSON.stringify({
         type: 'STATE_SYNC',
+        ts: Date.now(),
         roomData: state.roomData,
         players: state.players,
         presenterOnline: state.presenterOnline
-      };
-      Object.values(state.hostPlayerConns).forEach(conn => {
-        if (conn && conn.open) {
-          try { conn.send(packet); } catch (e) {}
-        }
       });
-      state.hostPresenterConns.forEach(conn => {
-        if (conn && conn.open) {
-          try { conn.send(packet); } catch (e) {}
-        }
-      });
+      try {
+        state.mqttClient.publish(topicState(state.roomCode), payload, { qos: 0, retain: true });
+      } catch (e) {}
+    }
+
+    function publishAction(actionObj) {
+      if (!state.mqttClient || !state.mqttClient.connected || !state.roomCode) return false;
+      try {
+        state.mqttClient.publish(topicAction(state.roomCode), JSON.stringify({
+          ...actionObj,
+          ts: Date.now()
+        }), { qos: 0, retain: false });
+        return true;
+      } catch (e) {
+        return false;
+      }
     }
 
     function createInitialRoom(code) {
@@ -536,133 +613,193 @@
       };
     }
 
-    function startTvHost() {
-      sfx.init();
-      sfx.fanfare();
-      cleanupPeer();
-
-      const code = makeRoomCode();
-      state.roomCode = code;
-      state.isDemoMode = false;
-      state.peerStatus = 'connecting';
-      state.peerErrorMsg = '';
-      state.players = {};
-      state.roomData = createInitialRoom(code);
-      state.view = 'tv';
-      render();
-
-      if (typeof Peer === 'undefined') {
-        state.peerStatus = 'error';
-        state.peerErrorMsg = 'Libreria PeerJS non disponibile offline.';
+    function connectMqttSession(role, brokerIdx = 0) {
+      if (typeof mqtt === 'undefined') {
+        state.connStatus = 'error';
+        state.connErrorMsg = 'Libreria MQTT.js non caricata. Controlla la connessione Internet.';
         render();
         return;
       }
 
-      try {
-        const peer = new Peer(PEER_PREFIX + code, { debug: 0 });
-        state.peer = peer;
+      cleanupMqtt();
+      state.brokerIndex = brokerIdx % MQTT_BROKERS.length;
+      const broker = MQTT_BROKERS[state.brokerIndex];
+      state.connStatus = 'connecting';
+      state.connErrorMsg = '';
+      render();
 
-        peer.on('open', () => {
-          state.peerStatus = 'ready';
-          showToast(`Tabellone TV "${code}" pronto!`, 'success');
+      const clientId = `ggq_${role}_${state.roomCode}_${Math.random().toString(36).substring(2, 8)}`;
+      const client = mqtt.connect(broker.url, {
+        clientId,
+        clean: true,
+        connectTimeout: 7000,
+        reconnectPeriod: 2500,
+        keepalive: 25
+      });
+      state.mqttClient = client;
+
+      let fallbackTimer = setTimeout(() => {
+        if (state.connStatus !== 'ready' && brokerIdx < MQTT_BROKERS.length - 1) {
+          connectMqttSession(role, brokerIdx + 1);
+        } else if (state.connStatus !== 'ready') {
+          state.connStatus = 'error';
+          state.connErrorMsg = 'Impossibile raggiungere il server cloud WebSocket. Riprova.';
           render();
-        });
+        }
+      }, 7500);
 
-        peer.on('connection', (conn) => {
-          conn.on('open', () => {
-            state.roomData.roundKey = computeRoundKey(state.roomData);
-            state.roomData.timeLeft = state.timeLeft;
-            conn.send({
-              type: 'STATE_SYNC',
-              roomData: state.roomData,
-              players: state.players,
-              presenterOnline: state.presenterOnline
-            });
-          });
+      client.on('connect', () => {
+        clearTimeout(fallbackTimer);
+        state.connStatus = 'ready';
 
-          conn.on('data', (msg) => {
-            onTvReceiveMessage(conn, msg);
-          });
-
-          conn.on('close', () => {
-            if (conn._isPresenter) {
-              state.hostPresenterConns = state.hostPresenterConns.filter(c => c !== conn);
-              state.presenterOnline = state.hostPresenterConns.some(c => c && c.open);
-              syncAllPeers();
-              render();
-            } else if (conn._playerId && state.players[conn._playerId]) {
-              state.players[conn._playerId].connected = false;
-              syncAllPeers();
-              render();
+        if (role === 'tv') {
+          client.subscribe(topicAction(state.roomCode));
+          broadcastRoomState();
+          showToast(`Tabellone TV "${state.roomCode}" online!`, 'success');
+          state.heartbeatInterval = setInterval(() => {
+            broadcastRoomState();
+          }, 4000);
+          render();
+        } else {
+          client.subscribe(topicState(state.roomCode));
+          sendClientHandshake(role);
+          state.heartbeatInterval = setInterval(() => {
+            if (client.connected) {
+              if (role === 'presenter') {
+                publishAction({ type: 'PING_PRESENTER' });
+              } else {
+                publishAction({
+                  type: 'PING_PLAYER',
+                  playerId: state.playerId,
+                  name: state.playerName,
+                  avatar: state.playerAvatar
+                });
+              }
             }
-          });
-        });
-
-        peer.on('error', (err) => {
-          if (err.type === 'unavailable-id') {
-            startTvHost();
-            return;
-          }
-          state.peerStatus = 'error';
-          state.peerErrorMsg = 'WebRTC limitato in questo ambiente locale/isolato.';
+          }, 4500);
           render();
+        }
+      });
+
+      client.on('message', (topic, messageBuffer) => {
+        let msg = null;
+        try {
+          msg = JSON.parse(messageBuffer.toString());
+        } catch (e) {
+          return;
+        }
+        if (!msg || typeof msg !== 'object') return;
+
+        if (role === 'tv' && topic === topicAction(state.roomCode)) {
+          onTvReceiveAction(msg);
+        } else if (role !== 'tv' && topic === topicState(state.roomCode)) {
+          onClientReceiveState(msg, role);
+        }
+      });
+
+      client.on('reconnect', () => {
+        if (state.connStatus === 'ready' && role !== 'tv') {
+          sendClientHandshake(role);
+        }
+      });
+
+      client.on('error', () => {
+        if (state.connStatus !== 'ready' && brokerIdx < MQTT_BROKERS.length - 1) {
+          clearTimeout(fallbackTimer);
+          connectMqttSession(role, brokerIdx + 1);
+        }
+      });
+    }
+
+    function sendClientHandshake(role) {
+      if (role === 'presenter') {
+        state.view = 'presenter';
+        publishAction({ type: 'JOIN_PRESENTER' });
+        sfx.join();
+        showToast(`Regia Presentatore collegata a ${state.roomCode}!`, 'success');
+      } else {
+        state.view = 'controller';
+        publishAction({
+          type: 'JOIN_PLAYER',
+          playerId: state.playerId,
+          name: state.playerName,
+          avatar: state.playerAvatar
         });
-      } catch (e) {
-        state.peerStatus = 'error';
-        state.peerErrorMsg = 'Errore avvio PeerJS.';
-        render();
+        sfx.join();
+        showToast(`Pulsantiera collegata a ${state.roomCode}!`, 'success');
       }
     }
 
-    function onTvReceiveMessage(conn, msg) {
-      if (!msg || typeof msg !== 'object') return;
+    function onClientReceiveState(msg, role) {
+      if (msg.type !== 'STATE_SYNC' || !msg.roomData) return;
+      state.stateReceived = true;
+      state.roomData = msg.roomData;
+      state.players = msg.players || {};
+      state.presenterOnline = !!msg.presenterOnline;
+      if (typeof msg.roomData.timeLeft === 'number') {
+        state.timeLeft = msg.roomData.timeLeft;
+      }
+      // Se un concorrente non è ancora registrato nello stato ricevuto, reinvia subito JOIN_PLAYER
+      if (role === 'player' && !state.players[state.playerId]) {
+        publishAction({
+          type: 'JOIN_PLAYER',
+          playerId: state.playerId,
+          name: state.playerName,
+          avatar: state.playerAvatar
+        });
+      }
+      checkAndSyncRoundReset(state.roomData);
+      render();
+    }
 
-      // 1. Ingresso Presentatore
-      if (msg.type === 'JOIN_PRESENTER') {
-        conn._isPresenter = true;
-        if (!state.hostPresenterConns.includes(conn)) {
-          state.hostPresenterConns.push(conn);
-        }
+    function onTvReceiveAction(msg) {
+      if (msg.type === 'JOIN_PRESENTER' || msg.type === 'PING_PRESENTER') {
+        const wasOffline = !state.presenterOnline;
         state.presenterOnline = true;
-        sfx.join();
-        showToast("Presentatore collegato alla regia!", 'success');
-        syncAllPeers();
+        state.presenterLastSeen = Date.now();
+        if (wasOffline && msg.type === 'JOIN_PRESENTER') {
+          sfx.join();
+          showToast("Presentatore collegato alla regia!", 'success');
+        }
+        broadcastRoomState();
         render();
         return;
       }
 
-      // 2. Comandi di Regia dal Presentatore
       if (msg.type === 'REGIA_CMD') {
+        state.presenterOnline = true;
+        state.presenterLastSeen = Date.now();
         executeRegiaCommand(msg.cmd, msg.data || {});
         return;
       }
 
-      // 3. Ingresso Giocatore
-      if (msg.type === 'JOIN_PLAYER') {
+      if (msg.type === 'JOIN_PLAYER' || msg.type === 'PING_PLAYER') {
         const pid = msg.playerId;
-        conn._playerId = pid;
-        state.hostPlayerConns[pid] = conn;
+        if (!pid) return;
         const isNew = !state.players[pid];
-        const prevScore = state.players[pid]?.score || 0;
-
+        const prev = state.players[pid] || {};
         state.players[pid] = {
           id: pid,
-          name: (msg.name || 'Giocatore').slice(0, 14),
-          avatar: msg.avatar || '🦊',
-          score: prevScore,
-          answer: state.players[pid]?.answer ?? null,
-          answerTime: state.players[pid]?.answerTime ?? null,
-          connected: true
+          name: (msg.name || prev.name || 'Giocatore').slice(0, 14),
+          avatar: msg.avatar || prev.avatar || '🦊',
+          score: prev.score || 0,
+          answer: prev.answer ?? null,
+          answerTime: prev.answerTime ?? null,
+          connected: true,
+          lastSeen: Date.now()
         };
-        if (isNew) sfx.join();
-        syncAllPeers();
+        if (isNew) {
+          sfx.join();
+          showToast(`${state.players[pid].avatar} ${state.players[pid].name} è entrato!`, 'info');
+        }
+        broadcastRoomState();
         render();
         return;
       }
 
-      // 4. Azioni dei Giocatori
       if (msg.type === 'PLAYER_ACTION') {
         if (state.players[msg.playerId]) {
+          state.players[msg.playerId].lastSeen = Date.now();
           handlePlayerAction(msg.playerId, msg.payload);
         }
       } else if (msg.type === 'TRIELLO_PICK') {
@@ -676,110 +813,20 @@
       }
     }
 
-    function connectClientPeer(code, role, isReconnect = false) {
-      if (typeof Peer === 'undefined') {
-        state.peerStatus = 'error';
-        state.peerErrorMsg = 'Libreria PeerJS non caricata.';
-        render();
-        return;
-      }
+    function startTvHost() {
+      sfx.init();
+      sfx.fanfare();
+      cleanupMqtt();
 
-      if (!isReconnect) {
-        cleanupPeer();
-        state.peerStatus = 'connecting';
-        state.peerErrorMsg = '';
-        render();
-      }
-
-      const peer = new Peer(undefined, { debug: 0 });
-      state.peer = peer;
-
-      peer.on('open', () => {
-        const conn = peer.connect(PEER_PREFIX + code, { reliable: true });
-        state.clientConn = conn;
-
-        const guard = setTimeout(() => {
-          if (state.peerStatus !== 'ready') {
-            state.peerStatus = 'error';
-            state.peerErrorMsg = `Nessuna TV trovata con codice "${code}".`;
-            render();
-          }
-        }, 7500);
-
-        conn.on('open', () => {
-          clearTimeout(guard);
-          state.peerStatus = 'ready';
-          if (role === 'presenter') {
-            state.view = 'presenter';
-            conn.send({ type: 'JOIN_PRESENTER' });
-            if (!isReconnect) {
-              sfx.join();
-              showToast(`Console Presentatore collegata a ${code}!`, 'success');
-            }
-          } else {
-            state.view = 'controller';
-            conn.send({
-              type: 'JOIN_PLAYER',
-              playerId: state.playerId,
-              name: state.playerName,
-              avatar: state.playerAvatar
-            });
-            if (!isReconnect) {
-              sfx.join();
-              showToast(`Collegato alla stanza ${code}!`, 'success');
-            }
-          }
-          render();
-        });
-
-        conn.on('data', (msg) => {
-          if (msg && msg.type === 'STATE_SYNC') {
-            state.roomData = msg.roomData;
-            state.players = msg.players || {};
-            state.presenterOnline = !!msg.presenterOnline;
-            if (typeof msg.roomData?.timeLeft === 'number') {
-              state.timeLeft = msg.roomData.timeLeft;
-            }
-            checkAndSyncRoundReset(state.roomData);
-            render();
-          }
-        });
-
-        conn.on('close', () => {
-          state.peerStatus = 'connecting';
-          render();
-          clearTimeout(state.reconnectTimer);
-          state.reconnectTimer = setTimeout(() => {
-            if ((state.view === 'controller' || state.view === 'presenter') && state.roomCode) {
-              connectClientPeer(state.roomCode, role, true);
-            }
-          }, 2000);
-        });
-
-        conn.on('error', () => {
-          clearTimeout(guard);
-          state.peerStatus = 'error';
-          state.peerErrorMsg = 'Connessione persa con la TV.';
-          render();
-        });
-      });
-
-      peer.on('error', (err) => {
-        state.peerStatus = 'error';
-        state.peerErrorMsg = err.type === 'peer-unavailable'
-          ? `Nessuna TV attiva con codice "${code}".`
-          : 'Errore di rete WebRTC.';
-        render();
-      });
+      const code = makeRoomCode();
+      state.roomCode = code;
+      state.isDemoMode = false;
+      state.players = {};
+      state.roomData = createInitialRoom(code);
+      state.view = 'tv';
+      render();
+      connectMqttSession('tv', 0);
     }
-
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && state.roomCode) {
-        if ((state.view === 'controller' || state.view === 'presenter') && (!state.clientConn || !state.clientConn.open)) {
-          connectClientPeer(state.roomCode, state.view === 'presenter' ? 'presenter' : 'player', true);
-        }
-      }
-    });
 
     function submitJoinForm(rawCode, rawName, avatar, role) {
       const code = (rawCode || '').trim().toUpperCase().replace(/[^A-Z]/g, '');
@@ -789,10 +836,11 @@
       }
       sfx.init();
       state.roomCode = code;
+      state.isDemoMode = false;
       state.joinRole = role;
 
       if (role === 'presenter') {
-        connectClientPeer(code, 'presenter', false);
+        connectMqttSession('presenter', 0);
       } else {
         const name = (rawName || '').trim();
         if (!name) {
@@ -802,17 +850,17 @@
         state.playerName = name.slice(0, 14);
         state.playerAvatar = avatar;
         resetControllerInputs();
-        connectClientPeer(code, 'player', false);
+        connectMqttSession('player', 0);
       }
     }
 
     // =========================================================================
-    // 6. MODALITÀ DEMO LOCALE (Switch istantaneo TV / Presentatore / Giocatore)
+    // 7. MODALITÀ DEMO LOCALE (Switch istantaneo TV / Presentatore / Giocatore)
     // =========================================================================
     function startDemoMode() {
       sfx.init();
       sfx.fanfare();
-      cleanupPeer();
+      cleanupMqtt();
       resetControllerInputs();
 
       state.roomCode = 'DEMO';
@@ -831,16 +879,14 @@
     }
 
     // =========================================================================
-    // 7. MOTORE DI REGIA & LOGICA DEI 6 GIOCHI
+    // 8. MOTORE DI REGIA & LOGICA DEI 6 GIOCHI (CON SHUFFLE A/B/C/D)
     // =========================================================================
     function sendRegia(cmd, data = {}) {
       if (state.isDemoMode || state.view === 'tv') {
         executeRegiaCommand(cmd, data);
         return;
       }
-      if (state.clientConn && state.clientConn.open) {
-        state.clientConn.send({ type: 'REGIA_CMD', cmd, data });
-      } else {
+      if (!publishAction({ type: 'REGIA_CMD', cmd, data })) {
         showToast("Connessione con la TV in corso...", 'warn');
       }
     }
@@ -860,7 +906,7 @@
       else if (cmd === 'CONFETTI') {
         sfx.fanfare();
         spawnConfetti();
-        syncAllPeers();
+        broadcastRoomState();
       }
       else if (cmd === 'CATENA_LETTER') catenaNextLetter();
       else if (cmd === 'CATENA_JUDGE') catenaJudge(data.isCorrect, data.isFullChain);
@@ -871,12 +917,7 @@
       else if (cmd === 'ADJUST_SCORE') {
         addScore(data.playerId, data.delta);
         sfx.click();
-        syncAllPeers();
-        render();
-      }
-      else if (cmd === 'KICK_PLAYER') {
-        delete state.players[data.playerId];
-        syncAllPeers();
+        broadcastRoomState();
         render();
       }
     }
@@ -890,9 +931,7 @@
         if (type === 'TRIELLO_STEAL_BUZZ') trielloClaimSteal(pid);
         return;
       }
-      if (state.clientConn && state.clientConn.open) {
-        state.clientConn.send({ type, playerId: state.playerId, ...extra });
-      } else {
+      if (!publishAction({ type, playerId: state.playerId, ...extra })) {
         showToast("Connessione con la TV in corso...", 'warn');
       }
     }
@@ -917,10 +956,7 @@
 
       p.answer = payload;
       p.answerTime = now;
-      if (state.isDemoMode && typeof payload === 'number') {
-        // Mantiene sincronizzato
-      }
-      syncAllPeers();
+      broadcastRoomState();
       render();
     }
 
@@ -929,7 +965,7 @@
       state.roomData.roundKey = computeRoundKey(state.roomData);
       state.roomData.timeLeft = state.timeLeft;
       checkAndSyncRoundReset(state.roomData);
-      syncAllPeers();
+      broadcastRoomState();
       render();
     }
 
@@ -955,7 +991,7 @@
           if (state.timeLeft <= 5 && state.timeLeft > 0) sfx.tick();
           const badge = document.getElementById('tv-timer-pill');
           if (badge) badge.textContent = `${state.timeLeft}s`;
-          if (state.timeLeft % 2 === 0) syncAllPeers();
+          if (state.timeLeft % 3 === 0) broadcastRoomState();
         } else {
           clearInterval(state.timerInterval);
         }
@@ -970,7 +1006,8 @@
       const roundNumber = (state.roomData?.roundNumber || 0) + 1;
 
       if (gameId === 'parole') {
-        const q = pickItem('parole', DB_PAROLE);
+        const rawQ = pickItem('parole', DB_PAROLE);
+        const q = shuffleOptionsObject(rawQ); // Mescola casualmente A, B, C, D!
         runRoundTimer(25);
         patchHostRoom({
           status: 'playing', currentGame: 'parole', phase: 'question',
@@ -1007,9 +1044,10 @@
           roundNumber, questionData: q
         });
       } else if (gameId === 'triello') {
-        const prizePool = [300, 500, 700, 1000, 1500, 'RADDOPPIA'].sort(() => Math.random() - 0.5);
+        const prizePool = [200, 400, 600, 800, 1000, 'RADDOPPIA'].sort(() => Math.random() - 0.5);
         const board = DB_TRIELLO.map((cat, idx) => {
-          const rq = cat.questions[Math.floor(Math.random() * cat.questions.length)];
+          const rawRq = cat.questions[Math.floor(Math.random() * cat.questions.length)];
+          const rq = shuffleOptionsObject(rawRq); // Mescola casualmente A, B, C, D anche nel Triello!
           return {
             index: idx, category: cat.category, icon: cat.icon,
             prize: prizePool[idx], used: false, question: rq
@@ -1136,7 +1174,7 @@
         }
       } else {
         sfx.wrong();
-        if (pid) addScore(pid, -250);
+        if (pid) addScore(pid, -200);
         clearAllAnswers();
         patchHostRoom({
           phase: 'question', buzzedPlayerId: null, buzzedPlayerName: null
@@ -1246,7 +1284,7 @@
     }
 
     // =========================================================================
-    // 8. RENDERING SCHERMATE (LANDING, JOIN, TV PULITA, PRESENTATORE, GIOCATORE)
+    // 9. RENDERING SCHERMATE PRINCIPALI
     // =========================================================================
     function render() {
       const app = document.getElementById('app');
@@ -1261,6 +1299,7 @@
       } else if (state.view === 'tv') {
         app.innerHTML = renderTvBroadcast(false);
         bindTv();
+        if (state.roomData?.status === 'lobby') renderQrCodeElement();
       } else if (state.view === 'presenter') {
         app.innerHTML = renderPresenterConsole(false);
         bindPresenter();
@@ -1278,14 +1317,8 @@
       return `
         <div class="flex-1 flex flex-col items-center justify-center p-4 sm:p-8">
           <div class="max-w-5xl w-full text-center space-y-6">
-            ${isIsolatedEnv ? `
-              <div class="p-3.5 rounded-2xl bg-amber-500/15 border border-amber-400/50 text-amber-200 text-xs sm:text-sm max-w-2xl mx-auto">
-                ℹ️ <strong>Nota ambiente locale/anteprima:</strong> per collegare dispositivi esterni (TV + Smartphone) carica questo file HTML su un link HTTPS gratuito (es. <em>Tiiny.host</em> o <em>Netlify Drop</em>), oppure testa subito tutti i 3 ruoli con la <strong>Demo Locale</strong> qui sotto!
-              </div>
-            ` : ''}
-
             <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-300 text-xs sm:text-sm font-extrabold tracking-widest uppercase">
-              <span>✨</span> SHOW TV A 3 RUOLI • PEER-TO-PEER DIRETTO <span>✨</span>
+              <span>✨</span> SHOW TV A 3 RUOLI • CLOUD WEBSOCKET ANTI-BLOCCO <span>✨</span>
             </div>
 
             <h1 class="text-4xl sm:text-6xl md:text-7xl font-black tracking-tight uppercase leading-none">
@@ -1294,7 +1327,7 @@
             </h1>
 
             <p class="text-slate-300 text-base sm:text-xl max-w-2xl mx-auto font-medium">
-              Tabellone TV pulito per lo spettacolo, Console privata sul telefono del Presentatore e pulsantiere reattive per tutti gli amici!
+              Tabellone TV pubblico per lo spettacolo, Console privata per il Presentatore e pulsantiere istantanee per tutti gli amici!
             </p>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 max-w-5xl mx-auto pt-2">
@@ -1319,7 +1352,7 @@
                     <span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-purple-400 text-slate-950 uppercase">2. Regia</span>
                   </div>
                   <h2 class="text-xl sm:text-2xl font-black text-white group-hover:text-purple-300 transition">SONO IL PRESENTATORE</h2>
-                  <p class="text-slate-300 text-xs sm:text-sm mt-2">Vedi in anticipo risposte e parole segrete sul tuo telefono, aggiungi lettere ne La Catena e guida lo show.</p>
+                  <p class="text-slate-300 text-xs sm:text-sm mt-2">Vedi in anticipo risposte e parole segrete su PC o telefono, aggiungi lettere ne La Catena e guida lo show.</p>
                 </div>
                 <div class="mt-4 text-xs font-extrabold text-purple-300 uppercase">Entra in regia →</div>
               </button>
@@ -1362,23 +1395,23 @@
       document.getElementById('btn-role-presenter')?.addEventListener('click', () => {
         sfx.init();
         state.joinRole = 'presenter';
-        state.peerStatus = 'idle';
-        state.peerErrorMsg = '';
+        state.connStatus = 'idle';
+        state.connErrorMsg = '';
         state.view = 'join';
         render();
       });
       document.getElementById('btn-role-player')?.addEventListener('click', () => {
         sfx.init();
         state.joinRole = 'player';
-        state.peerStatus = 'idle';
-        state.peerErrorMsg = '';
+        state.connStatus = 'idle';
+        state.connErrorMsg = '';
         state.view = 'join';
         render();
       });
       document.getElementById('btn-demo-local')?.addEventListener('click', startDemoMode);
     }
 
-    // --- JOIN (Scelta ruolo Presentatore o Giocatore) ---
+    // --- JOIN ---
     function renderJoin() {
       const isPres = state.joinRole === 'presenter';
       return `
@@ -1386,7 +1419,7 @@
           <div class="glass-stage ${isPres ? 'neon-purple' : 'neon-cyan'} w-full max-w-md rounded-3xl p-6 sm:p-8 space-y-5 animate-pop">
             <div class="flex items-center justify-between">
               <button id="btn-join-back" class="text-slate-400 hover:text-white text-sm font-bold cursor-pointer">← Indietro</button>
-              <span class="text-xs font-extrabold uppercase tracking-wider ${isPres ? 'text-purple-400' : 'text-cyan-400'}">Connessione P2P</span>
+              <span class="text-xs font-extrabold uppercase tracking-wider ${isPres ? 'text-purple-400' : 'text-cyan-400'}">Cloud WSS</span>
             </div>
 
             <!-- Switch Ruolo -->
@@ -1404,13 +1437,13 @@
                 ${isPres ? 'CONSOLE PRESENTATORE' : 'ENTRA COME CONCORRENTE'}
               </h1>
               <p class="text-slate-300 text-xs sm:text-sm mt-1">
-                ${isPres ? 'Gestisci giochi, lettere e soluzioni dal tuo telefono' : 'Inserisci il codice mostrato sulla TV'}
+                ${isPres ? 'Gestisci giochi, lettere e soluzioni dal tuo dispositivo' : 'Inserisci il codice mostrato sulla TV'}
               </p>
             </div>
 
-            ${state.peerStatus === 'error' ? `
+            ${state.connStatus === 'error' ? `
               <div class="p-3.5 rounded-2xl bg-rose-500/20 border border-rose-400 text-rose-200 text-xs font-semibold text-center">
-                ⚠️ ${state.peerErrorMsg}
+                ⚠️ ${state.connErrorMsg}
               </div>
             ` : ''}
 
@@ -1441,13 +1474,13 @@
               ` : `
                 <div class="p-4 rounded-2xl bg-purple-500/15 border border-purple-400/40 text-xs text-purple-200 space-y-1">
                   <div class="font-extrabold">🎙️ Modalità Regia Privata</div>
-                  <div>Vedrai le risposte esatte e le parole nascoste solo sul tuo smartphone per condurre la serata senza spoiler in TV!</div>
+                  <div>Vedrai le risposte esatte e le parole nascoste solo sul tuo schermo per condurre la serata senza spoiler in TV!</div>
                 </div>
               `}
 
-              <button id="btn-join-go" ${state.peerStatus === 'connecting' ? 'disabled' : ''}
+              <button id="btn-join-go" ${state.connStatus === 'connecting' ? 'disabled' : ''}
                 class="btn-push w-full py-4 rounded-2xl gold-gradient text-slate-950 font-black text-lg uppercase tracking-wide shadow-xl cursor-pointer disabled:opacity-60">
-                ${state.peerStatus === 'connecting' ? 'CONNESSIONE IN CORSO...' : (isPres ? 'APRI CONSOLE PRESENTATORE 🎙️' : 'COLLEGA PULSANTIERA 🚀')}
+                ${state.connStatus === 'connecting' ? 'CONNESSIONE IN CORSO...' : (isPres ? 'APRI CONSOLE PRESENTATORE 🎙️' : 'COLLEGA PULSANTIERA 🚀')}
               </button>
             </div>
           </div>
@@ -1457,7 +1490,7 @@
 
     function bindJoin() {
       document.getElementById('btn-join-back')?.addEventListener('click', () => {
-        cleanupPeer();
+        cleanupMqtt();
         state.view = 'landing';
         render();
       });
@@ -1486,13 +1519,13 @@
     }
 
     // =========================================================================
-    // 9. SCHERMO TV PUBBLICO PULITO (Senza comandi o spoiler!)
+    // 10. SCHERMO TV PUBBLICO PULITO
     // =========================================================================
     function renderTvBroadcast(isDemo) {
       const r = state.roomData;
       const players = getSortedPlayers();
       const gameMeta = GAMES_META.find(g => g.id === r?.currentGame);
-      const onlineCount = players.filter(p => p.connected !== false).length;
+      const onlineCount = players.length;
 
       return `
         <div class="flex-1 flex flex-col">
@@ -1544,15 +1577,11 @@
     }
 
     function renderTvLobbyClean(players, isDemo) {
-      const baseUrl = window.location.href.split('?')[0];
-      const joinUrl = `${baseUrl}?room=${state.roomCode}`;
-      const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(joinUrl)}`;
-
       return `
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center animate-pop">
           <div class="lg:col-span-5 glass-stage neon-gold rounded-3xl p-6 sm:p-8 text-center space-y-4">
             <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-400/20 text-amber-300 text-xs font-extrabold uppercase">
-              ${isDemo ? 'Modalità Demo Locale' : (state.peerStatus === 'ready' ? '🟢 Stanza Aperta' : '⏳ Connessione...')}
+              ${isDemo ? 'Modalità Demo Locale' : (state.connStatus === 'ready' ? `🟢 Stanza Online (${MQTT_BROKERS[state.brokerIndex].name})` : '⏳ Connessione Cloud...')}
             </div>
 
             <h2 class="text-xl font-black text-white">CODICE STANZA</h2>
@@ -1561,22 +1590,20 @@
             </div>
 
             ${!isDemo ? `
-              ${state.peerStatus === 'error' ? `
-                <div class="p-3.5 rounded-2xl bg-amber-500/15 border border-amber-400/50 text-xs text-amber-200 text-left space-y-1">
-                  <div class="font-bold">⚠️ ${state.peerErrorMsg}</div>
-                  <div>Carica il file HTML su un link HTTPS gratuito (es. Tiiny.host o Netlify Drop) per collegare gli smartphone.</div>
-                </div>
-              ` : `
-                <div class="bg-white p-3 rounded-2xl inline-block mx-auto shadow-lg">
-                  <img src="${qrApiUrl}" alt="QR Code Stanza ${state.roomCode}" class="w-44 h-44 block" onerror="this.style.display='none'" />
-                </div>
-                <p class="text-xs sm:text-sm text-slate-300">
-                  Inquadra il QR Code con lo smartphone: il <strong>Presentatore</strong> entra in regia, gli <strong>Amici</strong> entrano come giocatori!
-                </p>
-                <button id="btn-copy-invite" class="btn-push w-full py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-extrabold text-cyan-300 uppercase cursor-pointer">
-                  📋 Copia Link Invito
+              <div class="bg-white p-3 rounded-2xl inline-block mx-auto shadow-lg">
+                <div id="qr-container" class="w-44 h-44 flex items-center justify-center"></div>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-300">
+                Inquadra il QR Code con lo smartphone: gli <strong>Amici</strong> entrano come giocatori, il <strong>Presentatore</strong> entra in regia!
+              </p>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="btn-copy-invite" class="btn-push py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-extrabold text-cyan-300 uppercase cursor-pointer">
+                  📋 Link Giocatori
                 </button>
-              `}
+                <button id="btn-copy-host" class="btn-push py-2.5 px-3 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/40 text-xs font-extrabold text-purple-200 uppercase cursor-pointer">
+                  🎙️ Link Regia
+                </button>
+              </div>
             ` : `
               <div class="p-4 rounded-2xl bg-purple-500/15 border border-purple-400/40 text-sm text-purple-200">
                 Passa alla scheda <strong>🎙️ Presentatore</strong> nella barra in alto per avviare un gioco e vederlo apparire qui!
@@ -1601,7 +1628,7 @@
               ` : `
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
                   ${players.map(p => `
-                    <div class="flex items-center gap-3 p-3.5 rounded-2xl bg-white/10 border ${p.connected === false ? 'border-rose-500/50 opacity-55' : 'border-emerald-400/40'} animate-pop">
+                    <div class="flex items-center gap-3 p-3.5 rounded-2xl bg-white/10 border border-emerald-400/40 animate-pop">
                       <span class="text-3xl sm:text-4xl">${p.avatar}</span>
                       <div class="min-w-0 flex-1">
                         <div class="font-extrabold text-white text-base truncate">${p.name}</div>
@@ -1671,7 +1698,7 @@
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
             <span>Risposte arrivate: <strong class="text-white">${answeredCount} / ${players.length}</strong></span>
           </div>
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
             ${players.map(p => `
               <span class="px-2.5 py-1 rounded-full text-xs font-bold ${p.answer !== null ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/40' : 'bg-white/5 text-slate-500'}">
                 ${p.avatar} ${p.name}
@@ -1681,7 +1708,7 @@
         </div>
       ` : '';
 
-      // 1. PAROLE DIFFICILI (Solo Tabellone TV)
+      // 1. PAROLE DIFFICILI
       if (r.currentGame === 'parole') {
         const badges = ['bg-rose-600', 'bg-blue-600', 'bg-amber-500 text-slate-950', 'bg-emerald-600'];
         const letters = ['A', 'B', 'C', 'D'];
@@ -1713,7 +1740,7 @@
         `;
       }
 
-      // 2. BUFALA O VERITÀ (Solo Tabellone TV)
+      // 2. BUFALA O VERITÀ
       if (r.currentGame === 'bufala') {
         return `
           <div class="glass-stage neon-cyan rounded-3xl p-6 sm:p-10 animate-pop">
@@ -1736,7 +1763,7 @@
         `;
       }
 
-      // 3. LA CATENA (Tabellone TV pulito, zero spoiler o bottoni)
+      // 3. LA CATENA
       if (r.currentGame === 'catena') {
         const words = q.words;
         const rev = r.revealedCount || 1;
@@ -1785,7 +1812,7 @@
         `;
       }
 
-      // 4. OK, IL PREZZO È GIUSTO! (Solo Tabellone TV)
+      // 4. OK, IL PREZZO È GIUSTO!
       if (r.currentGame === 'prezzo') {
         return `
           <div class="glass-stage neon-gold rounded-3xl p-6 sm:p-10 animate-pop">
@@ -1825,7 +1852,7 @@
         `;
       }
 
-      // 5. INDOVINA L'ANNO (Solo Tabellone TV)
+      // 5. INDOVINA L'ANNO
       if (r.currentGame === 'anno') {
         return `
           <div class="glass-stage neon-cyan rounded-3xl p-6 sm:p-10 animate-pop">
@@ -1865,7 +1892,7 @@
         `;
       }
 
-      // 6. IL TRIELLO (Solo Tabellone TV)
+      // 6. IL TRIELLO
       if (r.currentGame === 'triello') {
         const turnPlayer = state.players[r.trielloTurnPlayerId];
         const board = r.trielloBoard || [];
@@ -1891,7 +1918,7 @@
                     : 'bg-gradient-to-br from-indigo-900/90 to-slate-900 border-amber-400/60 shadow-lg'}">
                     <div class="flex items-center justify-between mb-2">
                       <span class="text-4xl">${c.icon}</span>
-                      <span class="text-xs font-black uppercase px-2.5 py-1 rounded-full bg-amber-400/20 text-amber-300">${c.used ? 'GIOCATA' : '??? €'}</span>
+                      <span class="text-xs font-black uppercase px-2.5 py-1 rounded-full bg-amber-400/20 text-amber-300">${c.used ? 'GIOCATA' : '??? PT'}</span>
                     </div>
                     <div class="font-show font-black text-2xl text-white">${c.category}</div>
                   </div>
@@ -1906,7 +1933,7 @@
               <div class="py-12 text-center space-y-4 animate-pop">
                 <div class="text-2xl font-extrabold text-cyan-300 uppercase">Materia: ${cell.icon} ${cell.category}</div>
                 <div class="inline-block px-12 py-8 rounded-3xl gold-gradient text-slate-950 font-show font-black text-5xl sm:text-7xl shadow-2xl">
-                  ${cell.prize === 'RADDOPPIA' ? '🔥 RADDOPPIA!' : `${Number(cell.prize).toLocaleString('it-IT')} €`}
+                  ${cell.prize === 'RADDOPPIA' ? '🔥 RADDOPPIA!' : `${Number(cell.prize).toLocaleString('it-IT')} PT`}
                 </div>
               </div>
             ` : ''}
@@ -1915,7 +1942,7 @@
               <div class="space-y-6 animate-pop">
                 <div class="p-6 sm:p-8 rounded-2xl bg-slate-950/85 border-2 border-amber-400/50 text-center">
                   <div class="text-xs font-extrabold uppercase text-amber-300 mb-2">
-                    ${cell.category} • In palio: ${cell.prize === 'RADDOPPIA' ? 'RADDOPPIA' : `${Number(cell.prize).toLocaleString('it-IT')} €`}
+                    ${cell.category} • In palio: ${cell.prize === 'RADDOPPIA' ? 'RADDOPPIA' : `${Number(cell.prize).toLocaleString('it-IT')} PT`}
                   </div>
                   <h3 class="text-2xl sm:text-4xl font-black text-white">${cell.question.q}</h3>
                 </div>
@@ -1964,16 +1991,23 @@
     }
 
     // =========================================================================
-    // 10. CONSOLE DEL PRESENTATORE (Sul tuo Smartphone - Regia Privata)
+    // 11. CONSOLE DEL PRESENTATORE (Regia Privata su PC o Smartphone)
     // =========================================================================
     function renderPresenterConsole(isDemo) {
       const r = state.roomData;
       const players = getSortedPlayers();
       if (!r) {
-        return `<div class="flex-1 flex items-center justify-center text-slate-400">Connessione regia in corso...</div>`;
+        return `
+          <div class="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-3">
+            <div class="text-4xl animate-spin">⏳</div>
+            <div class="font-bold text-white">Sincronizzazione con lo Schermo TV (${state.roomCode})...</div>
+            <p class="text-xs text-slate-400 max-w-xs">Assicurati che lo Schermo TV sia aperto con il codice <strong>${state.roomCode}</strong>.</p>
+          </div>
+        `;
       }
       const q = r.questionData;
       const answeredCount = players.filter(p => p.answer !== null && p.answer !== undefined).length;
+      const letters = ['A', 'B', 'C', 'D'];
 
       return `
         <div class="flex-1 flex flex-col min-h-screen bg-slate-950">
@@ -1981,7 +2015,7 @@
           <header class="px-4 py-3 bg-purple-950/90 border-b border-purple-400/40 flex items-center justify-between sticky top-0 z-20 backdrop-blur-md">
             <div class="flex items-center gap-2">
               ${!isDemo ? `
-                <button id="btn-pres-exit" class="px-2.5 py-1.5 rounded-lg bg-white/10 text-xs font-bold">✕</button>
+                <button id="btn-pres-exit" class="px-2.5 py-1.5 rounded-lg bg-white/10 text-xs font-bold cursor-pointer">✕</button>
               ` : ''}
               <span class="text-xl">🎙️</span>
               <div>
@@ -2002,7 +2036,7 @@
 
           <main class="flex-1 p-4 max-w-xl w-full mx-auto space-y-4 pb-10">
 
-            <!-- SE IN LOBBY O CLASSIFICA: SCEGLI IL PROSSIMO GIOCO -->
+            <!-- SCEGLI IL PROSSIMO GIOCO -->
             ${r.status === 'lobby' || r.status === 'leaderboard' ? `
               <div class="glass-stage neon-purple rounded-3xl p-5 space-y-3">
                 <div class="flex items-center justify-between">
@@ -2027,7 +2061,7 @@
               </div>
             ` : ''}
 
-            <!-- SE UN GIOCO È IN CORSO: SCHEDA PRIVATA PRESENTATORE + COMANDI -->
+            <!-- SCHEDA PRIVATA PRESENTATORE + COMANDI -->
             ${r.status === 'playing' ? `
               <div class="glass-stage neon-gold rounded-3xl p-5 space-y-4">
                 <div class="flex items-center justify-between text-xs font-extrabold uppercase">
@@ -2041,7 +2075,7 @@
                     <div class="text-[11px] font-black uppercase text-purple-300">🔒 Scheda Privata Presentatore:</div>
                     <div class="text-xl font-black text-white">« ${q.word} »</div>
                     <div class="p-3 rounded-xl bg-emerald-500/20 border border-emerald-400 text-emerald-200 text-sm font-bold">
-                      ✅ Risposta esatta: ${q.options[q.correct]}
+                      ✅ Risposta ${letters[q.correct]}: ${q.options[q.correct]}
                     </div>
                     <div class="text-xs text-slate-400">${q.note}</div>
                   </div>
@@ -2059,11 +2093,11 @@
                   </div>
                 ` : ''}
 
-                <!-- 3. LA CATENA REGIA (Vedi tutte le parole segrete + Aggiungi lettera + Giudica!) -->
+                <!-- 3. LA CATENA REGIA -->
                 ${r.currentGame === 'catena' ? `
                   <div class="p-4 rounded-2xl bg-slate-950/90 border border-purple-400/40 space-y-3">
                     <div class="flex items-center justify-between">
-                      <span class="text-[11px] font-black uppercase text-purple-300">🔒 Catena Completa (Solo tu vedi tutto):</span>
+                      <span class="text-[11px] font-black uppercase text-purple-300">🔒 Catena Completa (Solo Presentatore):</span>
                       <span class="text-xs font-bold text-amber-300">Valore: ${r.catenaRingValue || 500} PT</span>
                     </div>
                     <div class="grid grid-cols-2 gap-1.5">
@@ -2095,7 +2129,7 @@
                             👑 CATENA COMPLETA! (+1500 PT)
                           </button>
                           <button data-cat-judge="no" class="btn-push py-3 rounded-xl bg-rose-600 text-white font-black text-sm uppercase cursor-pointer">
-                            ❌ SBAGLIATO (-250 PT & Sblocca Buzzer)
+                            ❌ SBAGLIATO (-200 PT & Sblocca Buzzer)
                           </button>
                         </div>
                       </div>
@@ -2166,7 +2200,7 @@
                         <div class="space-y-2">
                           <div class="text-xs text-white font-bold">${cell.question.q}</div>
                           <div class="p-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400 text-emerald-200 text-xs font-bold">
-                            ✅ Corretta: ${cell.question.options[cell.question.correct]}
+                            ✅ Corretta (${letters[cell.question.correct]}): ${cell.question.options[cell.question.correct]}
                           </div>
                           ${r.trielloStealOpen ? `
                             <button data-regia="TRIELLO_SKIP_STEAL" class="btn-push w-full py-3 rounded-xl bg-rose-600 text-white font-black text-xs uppercase cursor-pointer">
@@ -2185,7 +2219,7 @@
                   `;
                 })() : ''}
 
-                <!-- PULSANTI PRINCIPALI REGIA (Svela Risposta / Prossima Domanda) -->
+                <!-- PULSANTI PRINCIPALI REGIA -->
                 ${r.currentGame !== 'triello' ? `
                   <div class="grid grid-cols-1 gap-2.5 pt-1">
                     ${r.phase !== 'reveal' ? `
@@ -2201,7 +2235,7 @@
               </div>
             ` : ''}
 
-            <!-- GESTIONE PUNTEGGI GIOCATORI (Bonus / Malus rapidi dal Presentatore) -->
+            <!-- GESTIONE PUNTEGGI GIOCATORI -->
             <div class="glass-stage rounded-3xl p-5 space-y-3">
               <div class="text-xs font-black uppercase tracking-wider text-slate-300">
                 Punteggi & Bonus Manuali (${players.length})
@@ -2234,7 +2268,7 @@
     }
 
     // =========================================================================
-    // 11. PULSANTIERA SMARTPHONE GIOCATORE
+    // 12. PULSANTIERA SMARTPHONE GIOCATORE
     // =========================================================================
     function renderPlayerPhone(pid) {
       const me = state.players[pid] || { name: state.playerName, avatar: state.playerAvatar, score: 0 };
@@ -2246,7 +2280,7 @@
               <div>
                 <div class="font-extrabold text-sm text-white leading-none flex items-center gap-1.5">
                   <span>${me.name}</span>
-                  <span class="w-2 h-2 rounded-full ${state.peerStatus === 'ready' ? 'bg-emerald-400' : 'bg-amber-400 animate-ping'}"></span>
+                  <span class="w-2 h-2 rounded-full ${state.connStatus === 'ready' ? 'bg-emerald-400' : 'bg-amber-400 animate-ping'}"></span>
                 </div>
                 <div class="text-[11px] text-slate-400 mt-0.5">Stanza <strong class="text-amber-300">${state.roomCode}</strong></div>
               </div>
@@ -2267,7 +2301,13 @@
       const r = state.roomData;
       const me = state.players[pid];
       if (!r || !me) {
-        return `<div class="text-center text-slate-400 py-6">Sincronizzazione con lo schermo TV...</div>`;
+        return `
+          <div class="text-center space-y-3 py-6">
+            <div class="text-4xl animate-bounce">📡</div>
+            <div class="font-bold text-white">Collegamento alla stanza ${state.roomCode}...</div>
+            <p class="text-xs text-slate-400">Verifica che lo Schermo TV sia aperto sul codice <strong>${state.roomCode}</strong>.</p>
+          </div>
+        `;
       }
 
       if (r.status === 'lobby' || r.status === 'leaderboard') {
@@ -2390,7 +2430,7 @@
         `;
       }
 
-      // 4. OK, IL PREZZO È GIUSTO! (Tastierino numerico azzerato ad ogni round)
+      // 4. OK, IL PREZZO È GIUSTO!
       if (r.currentGame === 'prezzo') {
         if (r.phase === 'reveal') {
           return `
@@ -2432,7 +2472,7 @@
         `;
       }
 
-      // 5. INDOVINA L'ANNO (Slider azzerato a 1995 ad ogni round)
+      // 5. INDOVINA L'ANNO
       if (r.currentGame === 'anno') {
         if (r.phase === 'reveal') {
           return `
@@ -2533,7 +2573,7 @@
         if (r.phase === 'triello_value') {
           return `
             <div class="text-center p-5 rounded-2xl bg-amber-400/20 border border-amber-400">
-              <div class="font-black text-amber-300 text-lg">Valore: ${r.trielloPrizeValue === 'RADDOPPIA' ? 'RADDOPPIA!' : `${Number(r.trielloPrizeValue).toLocaleString('it-IT')} €`}</div>
+              <div class="font-black text-amber-300 text-lg">Valore: ${r.trielloPrizeValue === 'RADDOPPIA' ? 'RADDOPPIA!' : `${Number(r.trielloPrizeValue).toLocaleString('it-IT')} PT`}</div>
               <div class="text-xs text-white mt-1">Il Presentatore sta per leggere la domanda...</div>
             </div>
           `;
@@ -2569,7 +2609,7 @@
     }
 
     // =========================================================================
-    // 12. DEMO WORKSPACE (Switch rapido tra i 3 ruoli nella chat preview)
+    // 13. DEMO WORKSPACE (Switch rapido tra i 3 ruoli)
     // =========================================================================
     function renderDemoWorkspace() {
       const players = getSortedPlayers();
@@ -2577,7 +2617,6 @@
 
       return `
         <div class="flex-1 flex flex-col">
-          <!-- Barra Switch 3 Ruoli Demo -->
           <div class="bg-slate-950 border-b-2 border-amber-400/50 px-3 py-2 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-50">
             <div class="flex items-center gap-2">
               <button id="btn-demo-exit" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-extrabold cursor-pointer">
@@ -2623,12 +2662,12 @@
     }
 
     // =========================================================================
-    // 13. EVENT BINDINGS
+    // 14. EVENT BINDINGS
     // =========================================================================
     function bindTv() {
       document.getElementById('btn-tv-exit')?.addEventListener('click', () => {
         clearInterval(state.timerInterval);
-        cleanupPeer();
+        cleanupMqtt();
         state.view = 'landing';
         render();
       });
@@ -2637,14 +2676,16 @@
         render();
       });
       document.getElementById('btn-copy-invite')?.addEventListener('click', () => {
-        const joinUrl = `${window.location.href.split('?')[0]}?room=${state.roomCode}`;
-        copyToClipboard(joinUrl);
+        copyToClipboard(getJoinUrl('player'));
+      });
+      document.getElementById('btn-copy-host')?.addEventListener('click', () => {
+        copyToClipboard(getJoinUrl('host'));
       });
     }
 
     function bindPresenter() {
       document.getElementById('btn-pres-exit')?.addEventListener('click', () => {
-        cleanupPeer();
+        cleanupMqtt();
         state.view = 'landing';
         render();
       });
@@ -2807,7 +2848,7 @@
     function bindDemoWorkspace() {
       document.getElementById('btn-demo-exit')?.addEventListener('click', () => {
         clearInterval(state.timerInterval);
-        cleanupPeer();
+        cleanupMqtt();
         state.view = 'landing';
         render();
       });
@@ -2835,7 +2876,7 @@
     }
 
     // =========================================================================
-    // 14. AVVIO
+    // 15. AVVIO
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
       render();
