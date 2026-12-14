@@ -214,7 +214,6 @@
         text,
         isCorrect: idx === questionObj.correct
       }));
-      // Algoritmo Fisher-Yates autentico
       for (let i = indexed.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         const tmp = indexed[i];
@@ -229,7 +228,7 @@
     }
 
     // =========================================================================
-    // 3. ARCHIVI COMPLETI DEI 6 GIOCHI IN ITALIANO
+    // 3. ARCHIVIO POTENZIATO DEI 6 GIOCHI (35+ ELEMENTI PER CIASCUN GIOCO)
     // =========================================================================
     const GAMES_META = [
       { id: 'parole', title: 'Parole Difficili', sub: 'Stile L’Eredità • Scopri il significato esatto', icon: '📖', grad: 'from-amber-500 to-orange-600', tag: 'LESSICO' },
@@ -240,6 +239,7 @@
       { id: 'triello', title: 'Il Triello', sub: 'Stile L’Eredità • Materie, premi e furti', icon: '👑', grad: 'from-yellow-400 via-amber-500 to-red-600', tag: 'SFIDA FINALE' }
     ];
 
+    // 1. PAROLE DIFFICILI (36 parole)
     const DB_PAROLE = [
       { word: "PROCRASTINARE", options: ["Rimandare continuamente qualcosa a un momento successivo", "Anticipare una scadenza con largo margine di tempo", "Ripetere la stessa frase in modo ossessivo", "Giudicare con severità gli errori altrui"], correct: 0, note: "Dal latino 'pro' (avanti) e 'crastinus' (di domani)." },
       { word: "LAPALISSIANO", options: ["Che risulta evidente di per sé, quasi ovvio", "Che si esprime con estrema lentezza e fatica", "Relativo alle antiche iscrizioni su pietra", "Che tende a cambiare idea molto facilmente"], correct: 0, note: "Deriva da Jacques de La Palice, celebre per un epitaffio ironico sull'ovvietà." },
@@ -256,9 +256,30 @@
       { word: "PROLISSITÀ", options: ["Sovrabbondanza di parole che rende il discorso lungo e noioso", "Capacità di riassumere concetti complessi in due righe", "Timidezza nel parlare davanti a un pubblico", "Tendenza a usare termini stranieri"], correct: 0, note: "Dal latino 'prolixus', esteso, diffuso." },
       { word: "FACONDO", options: ["Che parla con facilità, abbondanza ed efficacia", "Silenzioso, riservato e di pochissime parole", "Che si irrita per motivi futili", "Dotato di grande memoria visiva"], correct: 0, note: "Dal latino 'facundus', eloquente." },
       { word: "PEREGRINO", options: ["Strano, bizzarro, insolito (detto di un'idea o argomento)", "Che viaggia esclusivamente via mare", "Antico strumento musicale a corde", "Molto comune e diffuso ovunque"], correct: 0, note: "In senso figurato significa insolito, stravagante ('un'idea peregrina')." },
-      { word: "MAGNANIMO", options: ["Generoso, nobile d'animo, incline al perdono", "Che ama accumulare ricchezze", "Estremamente pignolo nei conti", "Diffidente verso qualsiasi novità"], correct: 0, note: "Dal latino 'magnus animus', grande animo." }
+      { word: "MAGNANIMO", options: ["Generoso, nobile d'animo, incline al perdono", "Che ama accumulare ricchezze", "Estremamente pignolo nei conti", "Diffidente verso qualsiasi novità"], correct: 0, note: "Dal latino 'magnus animus', grande animo." },
+      { word: "OSSIMORO", options: ["Accostamento di due parole di senso opposto (es. 'ghiaccio bollente')", "Ripetizione della stessa parola all'inizio di più versi", "Esagerazione espressiva fuori dalla realtà", "Racconto breve con morale finale su animali"], correct: 0, note: "Dal greco 'oxys' (acuto) e 'moros' (ottuso)." },
+      { word: "EFIMERO", options: ["Che dura pochissimo, fugace e passeggero", "Che si ripete ogni sette giorni", "Relativo alle antiche divinità greche", "Estremamente pesante da trasportare"], correct: 0, note: "Dal greco 'ephemeros', che dura un solo giorno." },
+      { word: "PERSPICACE", options: ["Dotato di acutezza d'ingegno e prontezza nel capire", "Che suda facilmente durante lo sforzo", "Molto ostinato nelle proprie convinzioni", "Che ama stare al centro dell'attenzione"], correct: 0, note: "Dal latino 'perspicax', che vede attraverso." },
+      { word: "SERENDIPITÀ", options: ["La fortuna di fare scoperte felici per puro caso mentre si cercava altro", "Uno stato di profonda malinconia serale", "L'arte di prevedere il tempo osservando le nuvole", "Una cerimonia tradizionale giapponese del tè"], correct: 0, note: "Coniato da Horace Walpole ispirandosi alla fiaba dei tre principi di Serendippo." },
+      { word: "UBIQUO", options: ["Che è presente contemporaneamente in più luoghi", "Che vive esclusivamente in alta montagna", "Privo di una forma definita", "Che cambia colore con la luce del sole"], correct: 0, note: "Dal latino 'ubique', ovunque." },
+      { word: "SOLIPSISMO", options: ["Atteggiamento di chi pensa solo a se stesso ritenendosi centro del mondo", "Paura irrazionale degli spazi chiusi", "Passione sfrenata per la musica solista", "Abitudine di parlare ad alta voce nel sonno"], correct: 0, note: "Dal latino 'solus' (solo) e 'ipse' (stesso)." },
+      { word: "DISINVOLTO", options: ["Che agisce con naturalezza, scioltezza e sicurezza di sé", "Che si arrende alla prima difficoltà", "Che nasconde le proprie vere intenzioni", "Che cammina con passo incerto"], correct: 0, note: "Contrario di impacciato o timido." },
+      { word: "PROTERVO", options: ["Arrogante, ostinato e sprezzante verso gli altri", "Estremamente timido e remissivo", "Dotato di grande agilità fisica", "Molto attento all'etichetta"], correct: 0, note: "Dal latino 'protervus', sfacciato, insolente." },
+      { word: "ICONOCLASTA", options: ["Chi rifiuta e combatte tradizioni, dogmi e simboli consolidati", "Un restauratore di dipinti sacri antichi", "Chi colleziona francobolli e monete rare", "Un esperto di astronomia medievale"], correct: 0, note: "Letteralmente 'distruttore di immagini'." },
+      { word: "ONIRICO", options: ["Relativo al mondo dei sogni o simile a un sogno", "Che provoca un dolore acuto e improvviso", "Legato alle tasse e ai tributi pubblici", "Relativo allo studio dei rettili"], correct: 0, note: "Dal greco 'oneiros', sogno." },
+      { word: "ACRIMONIA", options: ["Asprezza di carattere, risentimento e malanimo", "Dolcezza eccessiva nel tono di voce", "Capacità di distinguere i profumi", "Stato di euforia collettiva"], correct: 0, note: "Dal latino 'acrimonia', asprezza." },
+      { word: "TRUCULENTO", options: ["Feroce, cruento, raccapricciante", "Molto allegro e festoso", "Leggero e quasi impalpabile", "Estremamente preciso nei calcoli"], correct: 0, note: "Dal latino 'truculentus', minaccioso, feroce." },
+      { word: "ANACRONISTICO", options: ["Fuori dal proprio tempo, superato rispetto all'epoca attuale", "Che segue rigorosamente l'ordine cronologico", "Capace di misurare il tempo con precisione", "Relativo alle cronache sportive"], correct: 0, note: "Dal greco 'ana' (contro) e 'chronos' (tempo)." },
+      { word: "PALLIATIVO", options: ["Rimedio provvisorio che attenua i sintomi senza risolvere la causa", "Un tessuto pregiato usato nell'antica Roma", "Una festa popolare tipica della Toscana", "Un farmaco che garantisce la guarigione immediata"], correct: 0, note: "Dal latino 'pallium' (mantello), ciò che copre temporaneamente." },
+      { word: "LAPILLARE", options: ["Scorrere o cadere a gocce / piccolo frammento vulcanico (lapillo)", "Scrivere epigrafi sul marmo", "Tagliare le pietre preziose", "Camminare in punta di piedi"], correct: 0, note: "I lapilli sono i piccoli frammenti di lava espulsi dai vulcani." },
+      { word: "VEROSIMILE", options: ["Che ha l'apparenza della verità, credibile e plausibile", "Assolutamente falso e inventato", "Identico in ogni minimo dettaglio", "Impossibile da dimostrare"], correct: 0, note: "Simile al vero." },
+      { word: "INSIDIOSO", options: ["Che nasconde pericoli o inganni sotto un'apparenza innocua", "Che fa molte domande indiscrete", "Molto lento nel prendere decisioni", "Privo di qualsiasi utilità pratica"], correct: 0, note: "Dal latino 'insidiae', agguato." },
+      { word: "OBSOLETO", options: ["Superato, disusato, non più al passo coi tempi", "Appena inventato e rivoluzionario", "Estremamente fragile e delicato", "Molto costoso e ricercato"], correct: 0, note: "Dal latino 'obsoletus', caduto in disuso." },
+      { word: "TAUMATURGICO", options: ["Che opera prodigi o ha poteri miracolosi di guarigione", "Relativo agli incidenti e ai traumi fisici", "Che studia le popolazioni antiche", "Legato all'arte della recitazione teatrale"], correct: 0, note: "Dal greco 'thauma' (meraviglia) ed 'ergon' (opera)." },
+      { word: "INEXTRICABILE", options: ["Talmente ingarbugliato e complesso da non potersi sciogliere", "Facilissimo da risolvere a occhi chiusi", "Che non può essere estratto dalla roccia", "Privo di qualsiasi legame logico"], correct: 0, note: "Dal latino 'inextricabilis', che non si può districare." }
     ];
 
+    // 2. BUFALA O VERITÀ (36 affermazioni)
     const DB_BUFALA = [
       { statement: "Gli squali esistevano sulla Terra prima ancora che comparissero gli alberi.", isTrue: true, explanation: "VERO! I primi squali apparvero circa 400 milioni di anni fa, mentre i primi alberi compaiono circa 350 milioni di anni fa." },
       { statement: "La Grande Muraglia Cinese è l'unica costruzione umana visibile a occhio nudo dalla Luna.", isTrue: false, explanation: "BUFALA! È troppo stretta per essere vista dalla Luna senza telescopi; persino dall'orbita terrestre bassa è quasi invisibile." },
@@ -273,9 +294,32 @@
       { statement: "Le banconote in euro sono stampate su carta ricavata dal legno di betulla.", isTrue: false, explanation: "BUFALA! Sono stampate su fibra di puro cotone, che dà loro la tipica resistenza e sonorità." },
       { statement: "La Nintendo è stata fondata nel 1889 come azienda produttrice di carte da gioco.", isTrue: true, explanation: "VERO! Fusajiro Yamauchi fondò la Nintendo a Kyoto nel 1889 per produrre carte artigianali Hanafuda." },
       { statement: "I polpi hanno tre cuori e il loro sangue è di colore blu.", isTrue: true, explanation: "VERO! Due cuori pompano sangue alle branchie, uno al resto del corpo, e l'emocianina rende il sangue blu." },
-      { statement: "Thomas Edison ha inventato da zero la prima lampadina elettrica della storia.", isTrue: false, explanation: "BUFALA! Diversi inventori (tra cui Joseph Swan e Alessandro Cruto) crearono lampadine prima o contemporaneamente; Edison la perfezionò commercialmente." }
+      { statement: "I tori si infuriano quando vedono il colore rosso del drappo del torero.", isTrue: false, explanation: "BUFALA! I tori sono dicromatici (non distinguono il rosso): a farli caricare è il movimento rapido del mantello." },
+      { statement: "Le fragole, dal punto di vista botanico, non sono bacche, mentre le banane sì.", isTrue: true, explanation: "VERO! Le fragole sono 'falsi frutti' (frutti aggregati), mentre banane, pomodori e angurie sono vere bacche botaniche." },
+      { statement: "L'essere umano utilizza normalmente solo il 10% del proprio cervello.", isTrue: false, explanation: "BUFALA! Le neuroscienze dimostrano che usiamo praticamente tutte le aree del cervello nell'arco della giornata." },
+      { statement: "Gli struzzi nascondono la testa sotto la sabbia quando hanno paura.", isTrue: false, explanation: "BUFALA! È un mito: quando si sentono minacciati scappano a oltre 70 km/h oppure si appiattiscono al suolo." },
+      { statement: "La Torre Eiffel in estate può diventare fino a 15 centimetri più alta che in inverno.", isTrue: true, explanation: "VERO! A causa della dilatazione termica del ferro esposto al sole estivo." },
+      { statement: "I pesci rossi hanno una memoria che dura soltanto tre secondi.", isTrue: false, explanation: "BUFALA! Studi scientifici dimostrano che i pesci rossi ricordano percorsi e segnali per mesi." },
+      { statement: "In Francia esisteva ancora la ghigliottina quando uscì al cinema il primo film di Star Wars (1977).", isTrue: true, explanation: "VERO! L'ultima esecuzione con ghigliottina in Francia avvenne nel settembre 1977, pochi mesi dopo l'uscita di Star Wars." },
+      { statement: "I vichinghi indossavano elmi con grandi corna durante le battaglie.", isTrue: false, explanation: "BUFALA! Gli elmi vichinghi erano semplici calotte di ferro; le corna furono inventate dai costumisti dell'Ottocento." },
+      { statement: "Le lontre marine si tengono per mano mentre dormono per non allontanarsi trascinate dalla corrente.", isTrue: true, explanation: "VERO! Spesso si avvolgono anche nelle alghe kelp come ancora naturale." },
+      { statement: "Il Monte Everest è la montagna più alta della Terra anche misurandola dalla base sottomarina alla cima.", isTrue: false, explanation: "BUFALA! Dalla base sul fondale oceanico alla vetta, il Mauna Kea alle Hawaii supera i 10.200 metri contro gli 8.848 dell'Everest." },
+      { statement: "Le impronte digitali dei koala sono così simili a quelle umane da poter confondere persino la polizia scientifica.", isTrue: true, explanation: "VERO! Anche al microscopio elettronico le creste papillari dei koala sono quasi indistinguibili dalle nostre." },
+      { statement: "I fulmini non colpiscono mai due volte nello stesso identico punto.", isTrue: false, explanation: "BUFALA! I grattacieli e le antenne vengono colpiti decine di volte ogni anno; l'Empire State Building circa 25 volte l'anno." },
+      { statement: "Una nuvola cumulonembo di medie dimensioni può pesare oltre 500 tonnellate.", isTrue: true, explanation: "VERO! Contiene milioni di litri d'acqua sospesi in minuscole goccioline." },
+      { statement: "Il deserto del Sahara è il deserto più grande del pianeta Terra.", isTrue: false, explanation: "BUFALA! Per definizione climatologica (scarsità di precipitazioni), il deserto più grande del mondo è l'Antartide." },
+      { statement: "Cleopatra visse temporalmente più vicina allo sbarco sulla Luna che alla costruzione delle Piramidi di Giza.", isTrue: true, explanation: "VERO! Le piramidi furono costruite intorno al 2560 a.C., Cleopatra visse intorno al 30 a.C., l'Apollo 11 fu nel 1969." },
+      { statement: "Gli orsi polari hanno la pelle nera sotto la loro pelliccia trasparente.", isTrue: true, explanation: "VERO! La pelle nera assorbe il calore solare, mentre i peli cavi e trasparenti riflettono la luce apparendo bianchi." },
+      { statement: "Bere caffè blocca la crescita nei bambini e negli adolescenti.", isTrue: false, explanation: "BUFALA! Non esiste alcuna prova scientifica che la caffeina influenzi la statura." },
+      { statement: "L'ananas impiega quasi due anni per crescere e maturare completamente.", isTrue: true, explanation: "VERO! Dalla messa a dimora alla raccolta passano tra i 18 e i 24 mesi." },
+      { statement: "Svegliare un sonnambulo può provocargli un infarto o danni cerebrali permanenti.", isTrue: false, explanation: "BUFALA! Può risultare spaventato o disorientato, ma non è fisicamente pericoloso; è comunque meglio riaccompagnarlo a letto con calma." },
+      { statement: "I vombati sono gli unici animali conosciuti al mondo a produrre escrementi a forma di cubo.", isTrue: true, explanation: "VERO! La forma cubica impedisce alle feci di rotolare via quando marcano il territorio." },
+      { statement: "La pizza Margherita fu inventata a New York da immigrati italiani nel 1905.", isTrue: false, explanation: "BUFALA! Fu creata a Napoli nel 1889 dal pizzaiolo Raffaele Esposito in onore della Regina Margherita di Savoia." },
+      { statement: "Gli squali non hanno neppure un osso nel loro scheletro.", isTrue: true, explanation: "VERO! Il loro scheletro è interamente composto da cartilagine leggera e flessibile." },
+      { statement: "La lingua umana è divisa in zone rigide: la punta sente solo il dolce e il fondo solo l'amaro.", isTrue: false, explanation: "BUFALA! Tutte le papille gustative su tutta la lingua percepiscono dolce, salato, acido, amaro e umami." }
     ];
 
+    // 3. LA CATENA (35 catene da 6 parole collegate a due a due)
     const DB_CATENE = [
       { words: ["SOLE", "MARE", "CALMO", "TEMPO", "BELLO", "NEVE"], theme: "Dal cielo d'estate all'inverno" },
       { words: ["MARE", "SALE", "PEPE", "NERO", "GATTO", "TEMPO"], theme: "Dalle onde al meteo" },
@@ -288,24 +332,83 @@
       { words: ["LUNA", "MIELE", "API", "REGINA", "SCACCHI", "MATTI"], theme: "Dal romanticismo alla scacchiera" },
       { words: ["COLPO", "FULMINE", "CIELO", "APERTO", "LIBRO", "GIALLO"], theme: "Meteo e lettura" },
       { words: ["PANE", "BURRO", "FUSO", "ORARIO", "LAVORO", "NERO"], theme: "A tavola e in ufficio" },
-      { words: ["CAMPO", "SANTO", "SUBITO", "PRONTO", "SOCCORSO", "ROSSO"], theme: "Luoghi ed emergenze" }
+      { words: ["CAMPO", "SANTO", "SUBITO", "PRONTO", "SOCCORSO", "ROSSO"], theme: "Luoghi ed emergenze" },
+      { words: ["ACQUA", "DOLCE", "VITA", "NOVA", "SCOTIA", "BANK"], theme: "Dalla fonte al mondo" },
+      { words: ["TESTA", "CALDA", "ACQUA", "SAPONE", "NEUTRO", "CARBONIO"], theme: "Idee e chimica" },
+      { words: ["FUOCO", "AMICO", "MICO", "MACELLO", "BOLLENTE", "ACQUA"], theme: "Calore e modi di dire" },
+      { words: ["VERDE", "SPERANZA", "ULTIMA", "CENA", "LEGGERA", "PIUMA"], theme: "Colori e tradizioni" },
+      { words: ["ALTO", "MARE", "APERTO", "CHIUSO", "ERMETICO", "SIGILLO"], theme: "Spazi e chiusure" },
+      { words: ["BOCCA", "LUPO", "MANNARO", "PLENILUNIO", "NOTTE", "FONDA"], theme: "Proverbi e leggende" },
+      { words: ["TERRA", "FERMA", "POSTA", "ELETTRONICA", "MUSICA", "LEGGERA"], theme: "Dal suolo al digitale" },
+      { words: ["FILO", "ROSSO", "FUOCO", "PAGLIA", "FIENO", "GRECO"], theme: "Colori e campagna" },
+      { words: ["SANGUE", "FREDDO", "INVERNO", "RIGIDO", "PROTOCOLLO", "INTESA"], theme: "Emozioni e accordi" },
+      { words: ["PIETRA", "MILANESE", "SCALA", "MOBILE", "ANTICO", "EGITTO"], theme: "Monumenti e storia" },
+      { words: ["VINO", "ROSSO", "SERA", "BUONA", "FORTUNA", "CIECA"], theme: "Brindisi e destino" },
+      { words: ["PORTA", "FORTUNA", "RUOTA", "SCORTA", "ARMATA", "BRANCALEONE"], theme: "Viaggi e cinema italiano" },
+      { words: ["PASSO", "DOPPIO", "GIOCO", "SQUADRA", "CORSE", "CAVALLI"], theme: "Danza e motori" },
+      { words: ["VENTO", "POPPA", "NAVE", "SCUOLA", "GUIDA", "SICURA"], theme: "Navigazione e strada" },
+      { words: ["DENTE", "LEONE", "MARINO", "PINO", "SILVESTRE", "STALLONE"], theme: "Natura e cinema" },
+      { words: ["OCCHIO", "BUE", "GRASSO", "GIOVEDÌ", "SANTO", "GRAAL"], theme: "Architettura e misteri" },
+      { words: ["CARNE", "FUOCO", "INCROCIATO", "PAROLE", "CROCIATE", "MEDIEVALI"], theme: "Cucina ed enigmistica" },
+      { words: ["FACCIA", "TOSTA", "PANE", "QUOTIDIANO", "GIORNALE", "RADIO"], theme: "Espressioni e media" },
+      { words: ["NUMERO", "PRIMO", "PIANO", "FORTE", "PIANO", "TERRA"], theme: "Matematica e musica" },
+      { words: ["COLORE", "CALDO", "BAGNO", "SCHIUMA", "MARE", "MOSSO"], theme: "Relax e onde" },
+      { words: ["LIBERO", "ARBITRIO", "CALCIO", "RIGORE", "INVERNALE", "SOLSTIZIO"], theme: "Filosofia, sport e astronomia" },
+      { words: ["GOLA", "PROFONDA", "NOTTE", "STELLATA", "VAN", "GOGH"], theme: "Cinema e capolavori d'arte" },
+      { words: ["PUNTA", "DIAMANTE", "GREZZO", "PETROLIO", "LAMPADA", "ALADINO"], theme: "Preziosi e fiabe" }
     ];
+
+    // 4. OK, IL PREZZO È GIUSTO! (36 prodotti reali con SVG dedicati)
+    const SVG_ICONS = {
+      coffee: `<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto"><rect x="25" y="18" width="70" height="84" rx="12" fill="#cbd5e1" stroke="#fbbf24" stroke-width="4"/><rect x="35" y="30" width="50" height="24" rx="6" fill="#0f172a"/><circle cx="60" cy="42" r="7" fill="#fbbf24"/><rect x="44" y="64" width="32" height="24" rx="4" fill="#ffffff"/><path d="M76 70 h8 a6 6 0 0 1 0 12 h-8" fill="none" stroke="#ffffff" stroke-width="3"/></svg>`,
+      tech: `<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto"><rect x="22" y="24" width="76" height="54" rx="8" fill="#0f172a" stroke="#22d3ee" stroke-width="4"/><rect x="14" y="82" width="92" height="10" rx="5" fill="#94a3b8"/><circle cx="60" cy="51" r="10" fill="#fbbf24"/></svg>`,
+      sport: `<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto"><circle cx="30" cy="88" r="14" fill="#1e293b" stroke="#22d3ee" stroke-width="4"/><circle cx="90" cy="88" r="14" fill="#1e293b" stroke="#22d3ee" stroke-width="4"/><path d="M30 88 L52 50 H76 L90 88 M52 50 L46 36 H36 M76 50 L82 34 H92" fill="none" stroke="#fbbf24" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      food: `<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto"><path d="M26 64 C26 36, 94 34, 94 64 C94 88, 62 94, 42 86 C30 82, 26 74, 26 64 Z" fill="#be123c" stroke="#fbbf24" stroke-width="4"/><circle cx="52" cy="56" r="5" fill="#fef3c7"/><circle cx="72" cy="64" r="4" fill="#fef3c7"/></svg>`,
+      luxury: `<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto"><polygon points="60,20 92,46 60,100 28,46" fill="#38bdf8" stroke="#fbbf24" stroke-width="4"/><line x1="28" y1="46" x2="92" y2="46" stroke="#ffffff" stroke-width="3"/></svg>`,
+      home: `<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto"><path d="M20 58 L60 24 L100 58 V98 H20 Z" fill="#1e293b" stroke="#fbbf24" stroke-width="4"/><rect x="48" y="64" width="24" height="34" rx="3" fill="#34d399"/></svg>`,
+      music: `<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto"><circle cx="60" cy="60" r="36" fill="#0f172a" stroke="#fbbf24" stroke-width="4"/><circle cx="60" cy="60" r="12" fill="#f59e0b"/><circle cx="60" cy="60" r="4" fill="#0f172a"/></svg>`
+    };
 
     const DB_PREZZI = [
-      { item: "Macchina per caffè espresso professionale da casa (Acciaio Inox)", cat: "ELETTRODOMESTICI", desc: "Pompa da 15 bar, macinacaffè integrato e lancia vapore.", price: 649, svg: `<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto"><rect x="25" y="18" width="70" height="84" rx="12" fill="#cbd5e1" stroke="#fbbf24" stroke-width="4"/><rect x="35" y="30" width="50" height="24" rx="6" fill="#0f172a"/><circle cx="60" cy="42" r="7" fill="#fbbf24"/><rect x="44" y="64" width="32" height="24" rx="4" fill="#ffffff"/><path d="M76 70 h8 a6 6 0 0 1 0 12 h-8" fill="none" stroke="#ffffff" stroke-width="3"/></svg>` },
-      { item: "Giradischi Hi-Fi Vintage a trazione diretta con testina magnetica", cat: "AUDIO & VINILI", desc: "Piatto in alluminio pressofuso, braccio a S e coperchio antipolvere.", price: 349, svg: `<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto"><rect x="16" y="26" width="88" height="68" rx="10" fill="#78350f" stroke="#fbbf24" stroke-width="4"/><circle cx="52" cy="60" r="26" fill="#0f172a" stroke="#64748b" stroke-width="2"/><circle cx="52" cy="60" r="8" fill="#f59e0b"/><path d="M88 38 L72 68" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round"/></svg>` },
-      { item: "Monopattino Elettrico Urbano con autonomia 45 km e frecce LED", cat: "MOBILITÀ SMART", desc: "Motore 500W, doppio freno a disco e pneumatici tubeless.", price: 599, svg: `<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto"><circle cx="30" cy="92" r="12" fill="#1e293b" stroke="#22d3ee" stroke-width="4"/><circle cx="92" cy="92" r="12" fill="#1e293b" stroke="#22d3ee" stroke-width="4"/><path d="M30 92 H80 L68 32 H56" fill="none" stroke="#fbbf24" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>` },
-      { item: "Forno per Pizza da esterno a gas con pietra refrattaria rotante", cat: "CUCINA OUTDOOR", desc: "Raggiunge i 500°C in 18 minuti per pizze napoletane veraci.", price: 579, svg: `<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto"><path d="M22 86 C22 36, 98 36, 98 86 Z" fill="#334155" stroke="#fbbf24" stroke-width="4"/><path d="M40 86 C40 58, 80 58, 80 86 Z" fill="#f97316"/><rect x="18" y="86" width="84" height="10" rx="4" fill="#94a3b8"/></svg>` },
-      { item: "Drone Piegevole 4K HDR con sensori ostacoli omnidirezionali", cat: "TECNOLOGIA", desc: "Peso sotto i 249g, 34 minuti di volo e radiocomando con schermo.", price: 799, svg: `<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto"><line x1="25" y1="35" x2="95" y2="85" stroke="#94a3b8" stroke-width="5"/><line x1="95" y1="35" x2="25" y2="85" stroke="#94a3b8" stroke-width="5"/><rect x="46" y="42" width="28" height="36" rx="8" fill="#e2e8f0" stroke="#22d3ee" stroke-width="3"/><circle cx="25" cy="35" r="10" fill="none" stroke="#fbbf24" stroke-width="3"/><circle cx="95" cy="35" r="10" fill="none" stroke="#fbbf24" stroke-width="3"/><circle cx="25" cy="85" r="10" fill="none" stroke="#fbbf24" stroke-width="3"/><circle cx="95" cy="85" r="10" fill="none" stroke="#fbbf24" stroke-width="3"/></svg>` },
-      { item: "Set LEGO Millennium Falcon Ultimate Collector Series (7.541 pezzi)", cat: "COLLEZIONISMO", desc: "Il celebre modello gigante da collezione lungo ben 84 cm.", price: 849, svg: `<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto"><circle cx="60" cy="60" r="36" fill="#94a3b8" stroke="#fbbf24" stroke-width="4"/><polygon points="60,16 48,40 72,40" fill="#cbd5e1"/><circle cx="60" cy="60" r="10" fill="#334155"/><rect x="78" y="44" width="14" height="22" rx="4" fill="#64748b"/></svg>` },
-      { item: "Valigia Trolley Cabin in Alluminio Anodizzato Antiurto", cat: "VIAGGI & LUSSO", desc: "Chiusure TSA integrate, 4 ruote silenziose e scocca rigida.", price: 1150, svg: `<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto"><rect x="34" y="34" width="52" height="64" rx="8" fill="#cbd5e1" stroke="#fbbf24" stroke-width="4"/><path d="M48 34 V18 H72 V34" fill="none" stroke="#94a3b8" stroke-width="4"/><circle cx="44" cy="102" r="5" fill="#fbbf24"/><circle cx="76" cy="102" r="5" fill="#fbbf24"/></svg>` },
-      { item: "Bistecca Fiorentina di Chianina IGP (1,4 kg) al ristorante stellato", cat: "ALTA GASTRONOMIA", desc: "Frollatura 60 giorni, servita al tavolo con contorno.", price: 126, svg: `<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto"><path d="M26 64 C26 36, 94 34, 94 64 C94 88, 62 94, 42 86 C30 82, 26 74, 26 64 Z" fill="#be123c" stroke="#fda4af" stroke-width="4"/><path d="M54 44 V86 M54 64 H88" stroke="#fef3c7" stroke-width="6" stroke-linecap="round"/></svg>` },
-      { item: "Tartufo Bianco d'Alba Pregiato (pezzatura da 100 grammi)", cat: "ECCELLENZE", desc: "Quotazione media di mercato in stagione ad Alba.", price: 450, svg: `<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto"><path d="M32 66 C26 44, 52 28, 76 34 C96 40, 98 70, 82 84 C64 98, 36 86, 32 66 Z" fill="#d6d3d1" stroke="#fbbf24" stroke-width="4"/><circle cx="52" cy="54" r="3" fill="#78716c"/><circle cx="70" cy="64" r="4" fill="#78716c"/><circle cx="58" cy="74" r="3" fill="#78716c"/></svg>` },
-      { item: "Robot Aspirapolvere e Lavapavimenti con base autopulente", cat: "CASA SMART", desc: "Navigazione laser LiDAR, lavaggio moci ad acqua calda.", price: 999, svg: `<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto"><circle cx="60" cy="64" r="34" fill="#1e293b" stroke="#22d3ee" stroke-width="4"/><circle cx="60" cy="54" r="9" fill="#0f172a" stroke="#fbbf24" stroke-width="3"/><path d="M42 82 H78" stroke="#34d399" stroke-width="4" stroke-linecap="round"/></svg>` },
-      { item: "Chitarra Elettrica Iconica Corpo Ontano e 3 Single-Coil", cat: "STRUMENTI MUSICALI", desc: "Manico in acero satinato, ponte tremolo vintage e custodia.", price: 829, svg: `<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto"><path d="M42 74 C28 78, 26 98, 44 102 C62 106, 70 90, 62 80 L94 34 L86 26 L54 72 C48 68, 44 72, 42 74 Z" fill="#ef4444" stroke="#fbbf24" stroke-width="3"/></svg>` },
-      { item: "Bottiglia di Champagne Millesimato di Prestigio (75 cl) in cofanetto", cat: "ENOTECA", desc: "Cuvée storica affinata sui lieviti per oltre 8 anni.", price: 245, svg: `<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto"><path d="M54 18 H66 V38 L76 56 V102 H44 V56 L54 38 Z" fill="#065f46" stroke="#fbbf24" stroke-width="3"/><rect x="48" y="66" width="24" height="18" rx="2" fill="#fef3c7"/></svg>` }
+      { item: "Macchina per caffè espresso professionale da casa (Acciaio Inox)", cat: "ELETTRODOMESTICI", desc: "Pompa da 15 bar, macinacaffè integrato e lancia vapore.", price: 649, svg: SVG_ICONS.coffee },
+      { item: "Giradischi Hi-Fi Vintage a trazione diretta con testina magnetica", cat: "AUDIO & VINILI", desc: "Piatto in alluminio pressofuso, braccio a S e coperchio antipolvere.", price: 349, svg: SVG_ICONS.music },
+      { item: "Monopattino Elettrico Urbano con autonomia 45 km e frecce LED", cat: "MOBILITÀ SMART", desc: "Motore 500W, doppio freno a disco e pneumatici tubeless.", price: 599, svg: SVG_ICONS.sport },
+      { item: "Forno per Pizza da esterno a gas con pietra refrattaria rotante", cat: "CUCINA OUTDOOR", desc: "Raggiunge i 500°C in 18 minuti per pizze napoletane veraci.", price: 579, svg: SVG_ICONS.home },
+      { item: "Drone Pieghevole 4K HDR con sensori ostacoli omnidirezionali", cat: "TECNOLOGIA", desc: "Peso sotto i 249g, 34 minuti di volo e radiocomando con schermo.", price: 799, svg: SVG_ICONS.tech },
+      { item: "Set LEGO Millennium Falcon Ultimate Collector Series (7.541 pezzi)", cat: "COLLEZIONISMO", desc: "Il celebre modello gigante da collezione lungo ben 84 cm.", price: 849, svg: SVG_ICONS.luxury },
+      { item: "Valigia Trolley Cabin in Alluminio Anodizzato Antiurto", cat: "VIAGGI & LUSSO", desc: "Chiusure TSA integrate, 4 ruote silenziose e scocca rigida.", price: 1150, svg: SVG_ICONS.luxury },
+      { item: "Bistecca Fiorentina di Chianina IGP (1,4 kg) al ristorante stellato", cat: "ALTA GASTRONOMIA", desc: "Frollatura 60 giorni, servita al tavolo con contorno.", price: 126, svg: SVG_ICONS.food },
+      { item: "Tartufo Bianco d'Alba Pregiato (pezzatura da 100 grammi)", cat: "ECCELLENZE", desc: "Quotazione media di mercato in stagione ad Alba.", price: 450, svg: SVG_ICONS.food },
+      { item: "Robot Aspirapolvere e Lavapavimenti con base autopulente", cat: "CASA SMART", desc: "Navigazione laser LiDAR, lavaggio moci ad acqua calda.", price: 999, svg: SVG_ICONS.home },
+      { item: "Chitarra Elettrica Iconica Corpo Ontano e 3 Single-Coil", cat: "STRUMENTI MUSICALI", desc: "Manico in acero satinato, ponte tremolo vintage e custodia.", price: 829, svg: SVG_ICONS.music },
+      { item: "Bottiglia di Champagne Millesimato di Prestigio (75 cl) in cofanetto", cat: "ENOTECA", desc: "Cuvée storica affinata sui lieviti per oltre 8 anni.", price: 245, svg: SVG_ICONS.food },
+      { item: "Friggitrice ad Aria Doppia Zona da 9 Litri con display touch", cat: "CUCINA", desc: "2400W di potenza, 8 programmi automatici e cestelli lavabili.", price: 179, svg: SVG_ICONS.home },
+      { item: "Cuffie Wireless Over-Ear con Cancellazione Attiva del Rumore", cat: "AUDIO", desc: "Autonomia 30 ore, audio spaziale e custodia rigida da viaggio.", price: 379, svg: SVG_ICONS.music },
+      { item: "Planetaria Impastatrice da Cucina in Metallo Pressofuso (4,8 L)", cat: "PASTICCERIA", desc: "10 velocità, frusta a filo, gancio impastatore e ciotola inox.", price: 549, svg: SVG_ICONS.coffee },
+      { item: "Smartwatch Multisport GPS con cassa in titanio e vetro zaffiro", cat: "SPORT & TECH", desc: "Mappe offline, cardiofrequenzimetro e batteria fino a 16 giorni.", price: 749, svg: SVG_ICONS.sport },
+      { item: "Bicicletta Mountain Bike in Alluminio con freni a disco idraulici", cat: "CICLISMO", desc: "Ruote da 29 pollici, cambio 12 velocità e forcella ammortizzata.", price: 890, svg: SVG_ICONS.sport },
+      { item: "Proiettore Portatile Smart Full HD con altoparlanti integrati", cat: "HOME CINEMA", desc: "Autofocus istantaneo, Wi-Fi e proiezione fino a 120 pollici.", price: 499, svg: SVG_ICONS.tech },
+      { item: "Aceto Balsamico Tradizionale di Modena DOP Extravecchio (100 ml)", cat: "GASTRONOMIA", desc: "Invecchiato oltre 25 anni in botticelle di legni pregiati.", price: 115, svg: SVG_ICONS.food },
+      { item: "Poltrona Ergonomica da Ufficio/Gaming in tessuto traspirante", cat: "ARREDO", desc: "Supporto lombare regolabile 4D e schienale reclinabile a 165°.", price: 429, svg: SVG_ICONS.home },
+      { item: "Console Portatile per Videogiochi con schermo OLED da 7 pollici", cat: "GAMING", desc: "Memoria SSD da 512 GB, Wi-Fi 6E e custodia inclusa.", price: 569, svg: SVG_ICONS.tech },
+      { item: "Set 6 Coltelli da Chef in Acciaio Damasco Giapponese con ceppo", cat: "CUCINA PRO", desc: "Lama a 67 strati forgiata a mano e manico in legno di pakka.", price: 289, svg: SVG_ICONS.home },
+      { item: "Tapis Roulant Pieghevole Salvaspazio con inclinazione elettrica", cat: "HOME FITNESS", desc: "Velocità fino a 18 km/h, pedana ammortizzata e display LED.", price: 699, svg: SVG_ICONS.sport },
+      { item: "Fotocamera Istantanea Analogica Edizione Speciale + 20 pellicole", cat: "FOTOGRAFIA", desc: "Obiettivo autofocus, doppia esposizione e flash regolabile.", price: 165, svg: SVG_ICONS.tech },
+      { item: "Occhiali da Sole Iconici con montatura in acetato e lenti polarizzate", cat: "MODA", desc: "Fatti a mano in Italia con astuccio in pelle.", price: 195, svg: SVG_ICONS.luxury },
+      { item: "Sedia a Dondolo di Design in legno curvato e paglia di Vienna", cat: "DESIGN", desc: "Classico intramontabile dell'arredamento europeo.", price: 920, svg: SVG_ICONS.home },
+      { item: "Telescopio Astronomico Rifrattore con treppiede e adattatore smartphone", cat: "SCIENZA", desc: "Apertura 90 mm, ideale per osservare Luna, Saturno e Giove.", price: 259, svg: SVG_ICONS.tech },
+      { item: "Tavola da Stand Up Paddle (SUP) Gonfiabile completa di pagaia e pompa", cat: "SPORT ACQUATICI", desc: "Lunghezza 320 cm, zaino da trasporto e pinna rimovibile.", price: 329, svg: SVG_ICONS.sport },
+      { item: "Moka Elettrica Programmabile da 6 tazze con timer", cat: "CAFFÈ", desc: "Mantiene il caffè caldo per 30 minuti e si spegne da sola.", price: 79, svg: SVG_ICONS.coffee },
+      { item: "Barbecue a Carbonella con coperchio smaltato e termometro integrato", cat: "GIARDINO", desc: "Griglia in acciaio cromato da 57 cm e raccoglicenere.", price: 279, svg: SVG_ICONS.home },
+      { item: "Zaino Tecnico da Trekking 50 Litri impermeabile", cat: "OUTDOOR", desc: "Schienale traspirante regolabile, coprizaino antipioggia e fischietto.", price: 139, svg: SVG_ICONS.sport },
+      { item: "Girarrosto Elettrico Verticale da Banco per Kebab e Pollo", cat: "CUCINA CURIOSA", desc: "Capacità 21 litri, spiedini rotanti in acciaio inox.", price: 119, svg: SVG_ICONS.food },
+      { item: "Lettore E-Book Impermeabile con schermo antiriflesso a colori (7\")", cat: "LETTURA", desc: "32 GB di memoria, luce frontale regolabile e tasti fisici.", price: 229, svg: SVG_ICONS.tech },
+      { item: "Penna Stilografica da Collezione con pennino in oro 14 carati", cat: "LUSSO", desc: "Corpo in resina pregiata tornita a mano e cofanetto regalo.", price: 480, svg: SVG_ICONS.luxury },
+      { item: "Cassa Bluetooth Portatile Impermeabile ad alta potenza (360°)", cat: "AUDIO", desc: "24 ore di autonomia, bassi profondi e ricarica USB-C.", price: 189, svg: SVG_ICONS.music },
+      { item: "Macchina per il Gelato Autorefrigerante con compressore integrato", cat: "DOLCI", desc: "Prepara 1,5 litri di gelato artigianale in 40 minuti senza pre-congelare.", price: 319, svg: SVG_ICONS.food }
     ];
 
+    // 5. INDOVINA L'ANNO (36 eventi storici, musicali, sportivi e tech)
     const DB_ANNI = [
       { prompt: "'Bohemian Rhapsody' — Queen", cat: "MUSICA", year: 1975, hint: "Capolavoro rock da quasi 6 minuti dell'album A Night at the Opera." },
       { prompt: "Caduta del Muro di Berlino", cat: "STORIA", year: 1989, hint: "La storica notte del 9 novembre." },
@@ -318,16 +421,44 @@
       { prompt: "'La solitudine' — Laura Pausini", cat: "MUSICA", year: 1993, hint: "Vittoria al Festival di Sanremo nella categoria Novità." },
       { prompt: "Uscita nei cinema del film 'Titanic' di James Cameron", cat: "CINEMA", year: 1997, hint: "Vinse ben 11 Premi Oscar." },
       { prompt: "'50 Special' — Lùnapop", cat: "MUSICA", year: 1999, hint: "Tormentone estivo sui colli bolognesi." },
-      { prompt: "'Zitti e buoni' — Måneskin (Sanremo ed Eurovision)", cat: "MUSICA", year: 2021, hint: "Doppietta storica per la rock band romana." }
+      { prompt: "'Zitti e buoni' — Måneskin (Sanremo ed Eurovision)", cat: "MUSICA", year: 2021, hint: "Doppietta storica per la rock band romana." },
+      { prompt: "Vittoria dell'Italia ai Mondiali di Calcio in Germania", cat: "SPORT", year: 2006, hint: "Il rigore decisivo di Fabio Grosso a Berlino." },
+      { prompt: "Pubblicazione del primo video su YouTube ('Me at the zoo')", cat: "TECNOLOGIA", year: 2005, hint: "Girato allo zoo di San Diego." },
+      { prompt: "Uscita nei cinema del primo film di 'Harry Potter e la pietra filosofale'", cat: "CINEMA", year: 2001, hint: "Inizio della saga cinematografica del maghetto." },
+      { prompt: "'Albachiara' — Vasco Rossi", cat: "MUSICA", year: 1979, hint: "Contenuta nell'album 'Non siamo mica gli americani!'." },
+      { prompt: "Lancio di WhatsApp Messenger", cat: "TECNOLOGIA", year: 2009, hint: "Creato da Jan Koum e Brian Acton." },
+      { prompt: "Vittoria dell'Italia agli Europei di Calcio a Wembley (Euro 2020)", cat: "SPORT", year: 2021, hint: "Torneo rinviato di un anno e vinto ai rigori contro l'Inghilterra." },
+      { prompt: "Uscita di 'Ritorno al Futuro' nei cinema americani", cat: "CINEMA", year: 1985, hint: "Marty McFly viaggia nel tempo a bordo della DeLorean." },
+      { prompt: "Fondazione di Google da parte di Larry Page e Sergey Brin", cat: "TECNOLOGIA", year: 1998, hint: "Nato in un garage di Menlo Park in California." },
+      { prompt: "'Azzurro' — Adriano Celentano", cat: "MUSICA", year: 1968, hint: "Scritta da Paolo Conte e Vito Pallavicini." },
+      { prompt: "Disastro nucleare di Černobyl'", cat: "STORIA", year: 1986, hint: "Avvenuto nella notte del 26 aprile." },
+      { prompt: "Primo film della saga di 'Star Wars' (Guerre Stellari)", cat: "CINEMA", year: 1977, hint: "Diretto da George Lucas." },
+      { prompt: "Lanciate le prime trasmissioni televisive regolari della RAI in Italia", cat: "STORIA & TV", year: 1954, hint: "Il 3 gennaio alle ore 11:00." },
+      { prompt: "'La cura' — Franco Battiato", cat: "MUSICA", year: 1996, hint: "Uno dei brani più amati della musica d'autore italiana." },
+      { prompt: "Lancio in orbita del primo satellite artificiale, lo Sputnik 1", cat: "SCIENZA", year: 1957, hint: "Segnò l'inizio dell'era spaziale." },
+      { prompt: "Uscita del primo film di 'Jurassic Park' di Steven Spielberg", cat: "CINEMA", year: 1993, hint: "I dinosauri tornano in vita sul grande schermo." },
+      { prompt: "Primo torneo del Grande Slam vinto da Jannik Sinner (Australian Open)", cat: "SPORT", year: 2024, hint: "Rimonta epica in 5 set contro Daniil Medvedev." },
+      { prompt: "'Despacito' — Luis Fonsi & Daddy Yankee", cat: "MUSICA", year: 2017, hint: "Uno dei video più visti nella storia di YouTube." },
+      { prompt: "Inaugurazione dell'Autostrada del Sole (A1 Milano-Napoli)", cat: "STORIA", year: 1964, hint: "Collegò il Nord e il Sud Italia in tempi record." },
+      { prompt: "Uscita di 'Matrix' nei cinema", cat: "CINEMA", year: 1999, hint: "Pillola rossa o pillola blu?" },
+      { prompt: "Lancio di Spotify in Svezia", cat: "TECNOLOGIA", year: 2008, hint: "Cambiò per sempre il modo di ascoltare musica in streaming." },
+      { prompt: "Clonazione della pecora Dolly in Scozia", cat: "SCIENZA", year: 1996, hint: "Primo mammifero clonato da una cellula somatica adulta." },
+      { prompt: "'Il cielo in una stanza' — Gino Paoli / Mina", cat: "MUSICA", year: 1960, hint: "Classico intramontabile della canzone italiana." },
+      { prompt: "Prime Olimpiadi moderne disputate a Roma", cat: "SPORT", year: 1960, hint: "Abebe Bikila vinse la maratona correndo scalzo." },
+      { prompt: "Lancio del videogioco 'Super Mario Bros.' per NES in Giappone", cat: "GAMING", year: 1985, hint: "Creato da Shigeru Miyamoto per Nintendo." }
     ];
 
+    // 6. IL TRIELLO (6 categorie con 6 domande ciascuna = 36 domande)
     const DB_TRIELLO = [
       {
         category: "STORIA", icon: "🏛️",
         questions: [
           { q: "Quale imperatore romano fece costruire il celebre Vallo in Britannia?", options: ["Adriano", "Traiano", "Nerone", "Costantino"], correct: 0 },
           { q: "Chi fu il primo Presidente della Repubblica Italiana?", options: ["Enrico De Nicola", "Luigi Einaudi", "Alcide De Gasperi", "Sandro Pertini"], correct: 0 },
-          { q: "In quale città fu firmata la pace del 1919 con la Germania dopo la Prima Guerra Mondiale?", options: ["Versailles", "Vienna", "Ginevra", "Utrecht"], correct: 0 }
+          { q: "In quale città fu firmata la pace del 1919 con la Germania dopo la Prima Guerra Mondiale?", options: ["Versailles", "Vienna", "Ginevra", "Utrecht"], correct: 0 },
+          { q: "In quale anno Cristoforo Colombo sbarcò per la prima volta nel continente americano?", options: ["1492", "1453", "1519", "1488"], correct: 0 },
+          { q: "Quale civiltà antica costruì la città di Machu Picchu sulle Ande?", options: ["Inca", "Maya", "Aztechi", "Olmecchi"], correct: 0 },
+          { q: "Chi guidò la spedizione dei Mille nel 1860?", options: ["Giuseppe Garibaldi", "Camillo Benso di Cavour", "Giuseppe Mazzini", "Vittorio Emanuele II"], correct: 0 }
         ]
       },
       {
@@ -335,7 +466,10 @@
         questions: [
           { q: "Quali artisti detengono il record di vittorie al Festival di Sanremo (4 ciascuno)?", options: ["Domenico Modugno e Claudio Villa", "Adriano Celentano e Mina", "Vasco Rossi e Ligabue", "Gianni Morandi e Massimo Ranieri"], correct: 0 },
           { q: "Chi ha composto i quattro concerti per violino noti come 'Le quattro stagioni'?", options: ["Antonio Vivaldi", "Giuseppe Verdi", "Gioachino Rossini", "Niccolò Paganini"], correct: 0 },
-          { q: "Quale celebre band inglese ha pubblicato 'The Dark Side of the Moon'?", options: ["Pink Floyd", "Led Zeppelin", "The Beatles", "The Rolling Stones"], correct: 0 }
+          { q: "Quale celebre band inglese ha pubblicato 'The Dark Side of the Moon'?", options: ["Pink Floyd", "Led Zeppelin", "The Beatles", "The Rolling Stones"], correct: 0 },
+          { q: "Come si chiamava il frontman e cantante dei Queen?", options: ["Freddie Mercury", "David Bowie", "Elton John", "Robert Plant"], correct: 0 },
+          { q: "Quale strumento musicale suonava magistralmente Niccolò Paganini?", options: ["Violino", "Pianoforte", "Violoncello", "Flauto traverso"], correct: 0 },
+          { q: "Quale cantante italiano ha inciso 'Caruso' nel 1986?", options: ["Lucio Dalla", "Fabrizio De André", "Francesco De Gregori", "Pino Daniele"], correct: 0 }
         ]
       },
       {
@@ -343,7 +477,10 @@
         questions: [
           { q: "Chi ha diretto e interpretato il film premio Oscar 'La vita è bella'?", options: ["Roberto Benigni", "Giuseppe Tornatore", "Paolo Sorrentino", "Nanni Moretti"], correct: 0 },
           { q: "Come si chiama il martello incantato di Thor nei film Marvel?", options: ["Mjölnir", "Stormbreaker", "Excalibur", "Gungnir"], correct: 0 },
-          { q: "Quale regista ha diretto 'Pulp Fiction' e 'Kill Bill'?", options: ["Quentin Tarantino", "Martin Scorsese", "Steven Spielberg", "Christopher Nolan"], correct: 0 }
+          { q: "Quale regista ha diretto 'Pulp Fiction' e 'Kill Bill'?", options: ["Quentin Tarantino", "Martin Scorsese", "Steven Spielberg", "Christopher Nolan"], correct: 0 },
+          { q: "Qual è il nome del celebre commissario protagonista dei romanzi di Andrea Camilleri?", options: ["Salvo Montalbano", "Rocco Schiavone", "Guglielmo Maigret", "Lorenzo Vivaldi"], correct: 0 },
+          { q: "Quale film detiene il record con 11 Premi Oscar vinti insieme a Ben-Hur e Il Signore degli Anelli?", options: ["Titanic", "Il Padrino", "Forrest Gump", "Gladiatore"], correct: 0 },
+          { q: "Chi interpreta il personaggio di Jack Sparrow nella saga 'Pirati dei Caraibi'?", options: ["Johnny Depp", "Orlando Bloom", "Leonardo DiCaprio", "Brad Pitt"], correct: 0 }
         ]
       },
       {
@@ -351,7 +488,10 @@
         questions: [
           { q: "Qual è il fiume più lungo d'Italia?", options: ["Po", "Adige", "Tevere", "Arno"], correct: 0 },
           { q: "Qual è la capitale dell'Australia?", options: ["Canberra", "Sydney", "Melbourne", "Perth"], correct: 0 },
-          { q: "Quale stretto separa l'Europa dall'Africa?", options: ["Stretto di Gibilterra", "Stretto di Messina", "Stretto dei Dardanelli", "Stretto di Bering"], correct: 0 }
+          { q: "Quale stretto separa l'Europa dall'Africa?", options: ["Stretto di Gibilterra", "Stretto di Messina", "Stretto dei Dardanelli", "Stretto di Bering"], correct: 0 },
+          { q: "Qual è il lago più grande d'Italia per superficie?", options: ["Lago di Garda", "Lago Maggiore", "Lago di Como", "Lago Trasimeno"], correct: 0 },
+          { q: "In quale continente si trova il deserto di Atacama?", options: ["America del Sud", "Africa", "Asia", "Oceania"], correct: 0 },
+          { q: "Qual è la capitale del Canada?", options: ["Ottawa", "Toronto", "Montreal", "Vancouver"], correct: 0 }
         ]
       },
       {
@@ -359,7 +499,10 @@
         questions: [
           { q: "Qual è il simbolo chimico dell'oro nella tavola periodica?", options: ["Au", "Ag", "Or", "Fe"], correct: 0 },
           { q: "Qual è il pianeta più grande del Sistema Solare?", options: ["Giove", "Saturno", "Urano", "Nettuno"], correct: 0 },
-          { q: "Quante ossa compongono all'incirca lo scheletro di un essere umano adulto?", options: ["206", "154", "280", "312"], correct: 0 }
+          { q: "Quante ossa compongono all'incirca lo scheletro di un essere umano adulto?", options: ["206", "154", "280", "312"], correct: 0 },
+          { q: "Qual è il gas più abbondante nell'atmosfera terrestre (circa 78%)?", options: ["Azoto", "Ossigeno", "Anidride carbonica", "Idrogeno"], correct: 0 },
+          { q: "Quale scienziato formulò la teoria della relatività generale?", options: ["Albert Einstein", "Isaac Newton", "Galileo Galilei", "Nikola Tesla"], correct: 0 },
+          { q: "Qual è l'organo più esteso e pesante del corpo umano?", options: ["La pelle", "Il fegato", "I polmoni", "L'intestino"], correct: 0 }
         ]
       },
       {
@@ -367,14 +510,16 @@
         questions: [
           { q: "Quanti giocatori per squadra sono in campo contemporaneamente nella pallavolo?", options: ["6", "5", "7", "8"], correct: 0 },
           { q: "Quale tennista italiano ha vinto gli Australian Open nel 2024 e nel 2025?", options: ["Jannik Sinner", "Matteo Berrettini", "Lorenzo Musetti", "Fabio Fognini"], correct: 0 },
-          { q: "Di che colore è la maglia del leader della classifica generale al Giro d'Italia?", options: ["Rosa", "Gialla", "Rossa", "Azzurra"], correct: 0 }
+          { q: "Di che colore è la maglia del leader della classifica generale al Giro d'Italia?", options: ["Rosa", "Gialla", "Rossa", "Azzurra"], correct: 0 },
+          { q: "Quanti anelli compongono il simbolo olimpico?", options: ["5", "4", "6", "7"], correct: 0 },
+          { q: "In quale sport si assegna il trofeo noto come 'Insalatiera d'argento'?", options: ["Tennis (Coppa Davis)", "Golf (Ryder Cup)", "Vela (America's Cup)", "Rugby (Sei Nazioni)"], correct: 0 },
+          { q: "Quale pilota di Formula 1 ha vinto 7 titoli mondiali insieme a Lewis Hamilton?", options: ["Michael Schumacher", "Ayrton Senna", "Sebastian Vettel", "Alain Prost"], correct: 0 }
         ]
       }
     ];
 
     const AVATARS = ["🦊", "🦁", "🐼", "🐸", "🦄", "🐙", "🐯", "🐧", "🦖", "🐝", "🐨", "🦉", "🐲", "🤖", "👽", "🤠"];
 
-    // Broker MQTT over Secure WebSocket (porta 443/8084/8884 - attraversa VPN e NAT stretti)
     const MQTT_BROKERS = [
       { name: 'EMQX Cloud WSS', url: 'wss://broker.emqx.io:8084/mqtt' },
       { name: 'HiveMQ Public WSS', url: 'wss://broker.hivemq.com:8884/mqtt' }
@@ -398,7 +543,7 @@
 
       mqttClient: null,
       brokerIndex: 0,
-      connStatus: 'idle', // idle | connecting | ready | error
+      connStatus: 'idle',
       connErrorMsg: '',
       heartbeatInterval: null,
       stateReceived: false,
@@ -415,9 +560,8 @@
       timerInterval: null,
       timeLeft: 0,
       roundStartTime: 0,
-      usedIndices: { parole: [], bufala: [], catena: [], prezzo: [], anno: [] },
+      usedIndices: { parole: [], bufala: [], catena: [], prezzo: [], anno: [], triello: {} },
 
-      // Stati locali controller (sempre resettati ad ogni cambio roundKey)
       lastRoundKey: '',
       numericInputBuffer: '',
       sliderYearValue: 1995,
@@ -445,7 +589,7 @@
     }
 
     // =========================================================================
-    // 5. UTILITY UI & QR CODE
+    // 5. UTILITY UI & PESCA A MAZZO SENZA RIPETIZIONI
     // =========================================================================
     function showToast(msg, type = 'info') {
       const box = document.getElementById('toast-box');
@@ -474,14 +618,30 @@
       return out;
     }
 
+    // Pesca senza reinserimento finché non sono state usate tutte le domande
     function pickItem(key, list) {
       let used = state.usedIndices[key] || [];
-      if (used.length >= list.length) used = [];
+      if (used.length >= list.length) {
+        used = [];
+      }
       const avail = list.map((_, i) => i).filter(i => !used.includes(i));
       const idx = avail[Math.floor(Math.random() * avail.length)];
       used.push(idx);
       state.usedIndices[key] = used;
       return list[idx];
+    }
+
+    function pickTrielloQuestion(catIndex, questionsList) {
+      if (!state.usedIndices.triello) state.usedIndices.triello = {};
+      let used = state.usedIndices.triello[catIndex] || [];
+      if (used.length >= questionsList.length) {
+        used = [];
+      }
+      const avail = questionsList.map((_, i) => i).filter(i => !used.includes(i));
+      const idx = avail[Math.floor(Math.random() * avail.length)];
+      used.push(idx);
+      state.usedIndices.triello[catIndex] = used;
+      return questionsList[idx];
     }
 
     function getSortedPlayers() {
@@ -739,7 +899,6 @@
       if (typeof msg.roomData.timeLeft === 'number') {
         state.timeLeft = msg.roomData.timeLeft;
       }
-      // Se un concorrente non è ancora registrato nello stato ricevuto, reinvia subito JOIN_PLAYER
       if (role === 'player' && !state.players[state.playerId]) {
         publishAction({
           type: 'JOIN_PLAYER',
@@ -1007,7 +1166,7 @@
 
       if (gameId === 'parole') {
         const rawQ = pickItem('parole', DB_PAROLE);
-        const q = shuffleOptionsObject(rawQ); // Mescola casualmente A, B, C, D!
+        const q = shuffleOptionsObject(rawQ);
         runRoundTimer(25);
         patchHostRoom({
           status: 'playing', currentGame: 'parole', phase: 'question',
@@ -1046,8 +1205,8 @@
       } else if (gameId === 'triello') {
         const prizePool = [200, 400, 600, 800, 1000, 'RADDOPPIA'].sort(() => Math.random() - 0.5);
         const board = DB_TRIELLO.map((cat, idx) => {
-          const rawRq = cat.questions[Math.floor(Math.random() * cat.questions.length)];
-          const rq = shuffleOptionsObject(rawRq); // Mescola casualmente A, B, C, D anche nel Triello!
+          const rawRq = pickTrielloQuestion(idx, cat.questions);
+          const rq = shuffleOptionsObject(rawRq);
           return {
             index: idx, category: cat.category, icon: cat.icon,
             prize: prizePool[idx], used: false, question: rq
@@ -1314,11 +1473,12 @@
 
     // --- LANDING ---
     function renderLanding() {
+      const totalItems = DB_PAROLE.length + DB_BUFALA.length + DB_CATENE.length + DB_PREZZI.length + DB_ANNI.length + DB_TRIELLO.reduce((s, c) => s + c.questions.length, 0);
       return `
         <div class="flex-1 flex flex-col items-center justify-center p-4 sm:p-8">
           <div class="max-w-5xl w-full text-center space-y-6">
             <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-300 text-xs sm:text-sm font-extrabold tracking-widest uppercase">
-              <span>✨</span> SHOW TV A 3 RUOLI • CLOUD WEBSOCKET ANTI-BLOCCO <span>✨</span>
+              <span>✨</span> SHOW TV A 3 RUOLI • OLTRE ${totalItems} SFIDE PRONTE <span>✨</span>
             </div>
 
             <h1 class="text-4xl sm:text-6xl md:text-7xl font-black tracking-tight uppercase leading-none">
@@ -1422,7 +1582,6 @@
               <span class="text-xs font-extrabold uppercase tracking-wider ${isPres ? 'text-purple-400' : 'text-cyan-400'}">Cloud WSS</span>
             </div>
 
-            <!-- Switch Ruolo -->
             <div class="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-slate-950/90 border border-white/10">
               <button id="tab-join-player" class="py-2.5 rounded-xl text-xs font-black uppercase transition cursor-pointer ${!isPres ? 'bg-cyan-400 text-slate-950 shadow' : 'text-slate-400 hover:text-white'}">
                 📱 Giocatore
