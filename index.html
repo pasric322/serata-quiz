@@ -231,8 +231,8 @@
     // 3. ARCHIVIO MASSICCIO DEI 6 GIOCHI (215 SFIDE TOTALI, 35-36 PER GIOCO)
     // =========================================================================
     const GAMES_META = [
-      { id: 'parole', title: 'Parole Difficili', sub: '+100 pt + bonus velocità • Significato esatto', icon: '📖', grad: 'from-amber-500 to-orange-600', tag: 'LESSICO' },
-      { id: 'bufala', title: 'Bufala o Verità', sub: '+100 pt + bonus velocità • Curiosità o fake?', icon: '⚖️', grad: 'from-cyan-500 to-blue-600', tag: 'INTUITO' },
+      { id: 'parole', title: 'Parole Difficili', sub: '+100 pt (+150 pt al 1° veloce) • Significato esatto', icon: '📖', grad: 'from-amber-500 to-orange-600', tag: 'LESSICO' },
+      { id: 'bufala', title: 'Bufala o Verità', sub: '+100 pt (+150 pt al 1° veloce) • Curiosità o fake?', icon: '⚖️', grad: 'from-cyan-500 to-blue-600', tag: 'INTUITO' },
       { id: 'catena', title: 'La Catena', sub: '+150 pt / -50 pt • Buzzer & Parole collegate', icon: '🔗', grad: 'from-emerald-500 to-teal-600', tag: 'ASSOCIAZIONI' },
       { id: 'prezzo', title: 'Ok, Il Prezzo è Giusto!', sub: '+200 pt (+300 esatto) • Senza superare il prezzo', icon: '🏷️', grad: 'from-pink-500 to-rose-600', tag: 'STIMA' },
       { id: 'anno', title: 'Indovina l’Anno', sub: '+250 / +150 / +75 pt • Hit musicali e storia', icon: '⏳', grad: 'from-violet-500 to-purple-600', tag: 'MEMORIA' },
@@ -1276,31 +1276,33 @@
       const list = Object.values(state.players);
 
       if (r.currentGame === 'parole') {
-        // +100 pt base + fino a +50 pt bonus velocità (totale max 150 pt)
+        // +150 pt al primo concorrente più veloce che indovina (+100 base + 50 bonus), +100 pt fissi agli altri
         const winners = list
           .filter(p => p.answer === q.correct)
           .sort((a, b) => (a.answerTime || 0) - (b.answerTime || 0));
         winners.length > 0 ? sfx.correct() : sfx.wrong();
-        winners.forEach(p => {
-          const sec = Math.max(0, ((p.answerTime || state.roundStartTime) - state.roundStartTime) / 1000);
-          const speedBonus = Math.max(0, Math.min(50, Math.round(50 - sec * 2)));
-          addScore(p.id, 100 + speedBonus);
+        const roundAwards = {};
+        winners.forEach((p, idx) => {
+          const totalPts = idx === 0 ? 150 : 100;
+          addScore(p.id, totalPts);
+          roundAwards[p.id] = { pts: totalPts, fastest: idx === 0 };
         });
-        patchHostRoom({ phase: 'reveal' });
+        patchHostRoom({ phase: 'reveal', roundAwards });
 
       } else if (r.currentGame === 'bufala') {
-        // +100 pt base + fino a +50 pt bonus velocità (totale max 150 pt)
+        // +150 pt al primo concorrente più veloce che indovina (+100 base + 50 bonus), +100 pt fissi agli altri
         const target = q.isTrue ? 'VERO' : 'BUFALA';
         const winners = list
           .filter(p => p.answer === target)
           .sort((a, b) => (a.answerTime || 0) - (b.answerTime || 0));
         winners.length > 0 ? sfx.correct() : sfx.wrong();
-        winners.forEach(p => {
-          const sec = Math.max(0, ((p.answerTime || state.roundStartTime) - state.roundStartTime) / 1000);
-          const speedBonus = Math.max(0, Math.min(50, Math.round(50 - sec * 2.5)));
-          addScore(p.id, 100 + speedBonus);
+        const roundAwards = {};
+        winners.forEach((p, idx) => {
+          const totalPts = idx === 0 ? 150 : 100;
+          addScore(p.id, totalPts);
+          roundAwards[p.id] = { pts: totalPts, fastest: idx === 0 };
         });
-        patchHostRoom({ phase: 'reveal' });
+        patchHostRoom({ phase: 'reveal', roundAwards });
 
       } else if (r.currentGame === 'prezzo') {
         // +200 pt a chi si avvicina senza superare; +300 pt se prezzo esatto
@@ -1940,10 +1942,11 @@
       if (r.currentGame === 'parole') {
         const badges = ['bg-rose-600', 'bg-blue-600', 'bg-amber-500 text-slate-950', 'bg-emerald-600'];
         const letters = ['A', 'B', 'C', 'D'];
+        const awards = r.roundAwards || {};
         return `
           <div class="glass-stage neon-gold rounded-3xl p-6 sm:p-10 animate-pop">
             <div class="text-center space-y-3 mb-8">
-              <span class="px-3.5 py-1 rounded-full bg-amber-400/20 text-amber-300 text-xs font-extrabold uppercase">Parole Difficili • Round #${r.roundNumber} • +100 PT (+bonus velocità)</span>
+              <span class="px-3.5 py-1 rounded-full bg-amber-400/20 text-amber-300 text-xs font-extrabold uppercase">Parole Difficili • Round #${r.roundNumber} • +100 PT (+150 PT al 1° veloce)</span>
               <h2 class="text-4xl sm:text-6xl font-black text-white uppercase tracking-wide">« ${q.word} »</h2>
               <p class="text-slate-300 text-base sm:text-lg">Qual è il significato esatto? Scegli sullo smartphone!</p>
             </div>
@@ -1962,7 +1965,22 @@
                 `;
               }).join('')}
             </div>
-            ${r.phase === 'reveal' ? `<div class="mt-6 p-4 rounded-2xl bg-amber-400/15 border border-amber-400/40 text-center text-amber-200 text-base sm:text-lg font-semibold">💡 ${q.note}</div>` : ''}
+            ${r.phase === 'reveal' ? `
+              <div class="mt-6 p-4 rounded-2xl bg-amber-400/15 border border-amber-400/40 text-center text-amber-200 text-base sm:text-lg font-semibold space-y-3">
+                <div>💡 ${q.note}</div>
+                <div class="flex flex-wrap justify-center gap-2 pt-1">
+                  ${players.map(p => {
+                    const aw = awards[p.id];
+                    if (aw) {
+                      return `<span class="px-3 py-1.5 rounded-xl bg-emerald-500/30 border border-emerald-400 text-emerald-200 text-sm font-black">
+                        ${p.avatar} ${p.name}: ${aw.fastest ? '+150 pt (Più veloce! ⚡)' : '+100 pt'}
+                      </span>`;
+                    }
+                    return `<span class="px-3 py-1.5 rounded-xl bg-white/10 text-slate-400 text-sm font-bold">${p.avatar} ${p.name}: 0 pt</span>`;
+                  }).join('')}
+                </div>
+              </div>
+            ` : ''}
             ${statusBar}
           </div>
         `;
@@ -1970,19 +1988,31 @@
 
       // 2. BUFALA O VERITÀ
       if (r.currentGame === 'bufala') {
+        const awards = r.roundAwards || {};
         return `
           <div class="glass-stage neon-cyan rounded-3xl p-6 sm:p-10 animate-pop">
             <div class="text-center max-w-4xl mx-auto space-y-6">
-              <span class="px-3.5 py-1 rounded-full bg-cyan-400/20 text-cyan-300 text-xs font-extrabold uppercase">Bufala o Verità • Round #${r.roundNumber} • +100 PT (+bonus velocità)</span>
+              <span class="px-3.5 py-1 rounded-full bg-cyan-400/20 text-cyan-300 text-xs font-extrabold uppercase">Bufala o Verità • Round #${r.roundNumber} • +100 PT (+150 PT al 1° veloce)</span>
               <div class="p-8 sm:p-12 rounded-3xl bg-slate-950/85 border border-white/15 shadow-inner">
                 <p class="text-2xl sm:text-4xl md:text-5xl font-black text-white leading-snug">"${q.statement}"</p>
               </div>
               ${r.phase === 'reveal' ? `
-                <div class="p-6 sm:p-8 rounded-3xl ${q.isTrue ? 'bg-emerald-500/25 border-2 border-emerald-400' : 'bg-rose-500/25 border-2 border-rose-400'} animate-pop space-y-2">
+                <div class="p-6 sm:p-8 rounded-3xl ${q.isTrue ? 'bg-emerald-500/25 border-2 border-emerald-400' : 'bg-rose-500/25 border-2 border-rose-400'} animate-pop space-y-3">
                   <div class="font-show text-3xl sm:text-5xl font-black ${q.isTrue ? 'text-emerald-300' : 'text-rose-300'}">
                     ${q.isTrue ? '✅ È TUTTO VERO!' : '❌ È UNA BUFALA!'}
                   </div>
                   <p class="text-white text-lg sm:text-xl">${q.explanation}</p>
+                  <div class="flex flex-wrap justify-center gap-2 pt-2">
+                    ${players.map(p => {
+                      const aw = awards[p.id];
+                      if (aw) {
+                        return `<span class="px-3 py-1.5 rounded-xl bg-emerald-500/30 border border-emerald-400 text-emerald-200 text-sm font-black">
+                          ${p.avatar} ${p.name}: ${aw.fastest ? '+150 pt (Più veloce! ⚡)' : '+100 pt'}
+                        </span>`;
+                      }
+                      return `<span class="px-3 py-1.5 rounded-xl bg-white/10 text-slate-400 text-sm font-bold">${p.avatar} ${p.name}: 0 pt</span>`;
+                    }).join('')}
+                  </div>
                 </div>
               ` : `<p class="text-slate-300 text-xl font-semibold">Vota VERITÀ o BUFALA sul tuo smartphone!</p>`}
             </div>
